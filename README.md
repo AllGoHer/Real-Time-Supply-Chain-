@@ -87,6 +87,50 @@ flowchart TB
     style GOLD fill:#a16207,stroke:#eab308,color:#fff,stroke-width:3px
 ```
 
+#### Flujo de tubería
+
+1. **PostgreSQL**: Almacena los datos operativos de clientes, pedidos, inventario, transportistas, envíos, eventos de seguimiento e incidencias.
+
+2. **Generador de Python**: Crea eventos de seguimiento de referencia realistas y escenarios de fallos operativos. Todos los cambios generados se confirman primero en PostgreSQL.
+
+3. **Debezium**: Captura los cambios de la base de datos desde PostgreSQL mediante replicación lógica y publica eventos CDC en Kafka.
+
+4. **Apache Kafka**: Actúa como la capa central de transmisión de eventos. Los cambios de CDC empresariales se enrutan a un tema consolidado: atlasflow.cdc.v1.
+
+5. **Bronce**: Un trabajo de transmisión de Flink ingiere los sobres CDC de Debezium sin procesar y los metadatos de Kafka en una tabla de Iceberg.
+
+6. **Silver**: Un trabajo de transmisión de Flink analiza y normaliza los eventos CDC en una estructura común de historial de cambios.
+
+7. **Oro**: Una transformación SQL de Flink que se ejecuta continuamente lee el historial de Silver CDC, crea las vistas del estado actual, calcula el riesgo de envío y escribe actualizaciones con clave en la tabla Gold Iceberg.
+
+8. **Trino y Superset**: Trino consulta los datos de Iceberg y Superset proporciona el panel de control empresarial.
+
+9. **Observabilidad**: Prometheus y Grafana supervisan la plataforma y su infraestructura.
+
+
+### Decisión de diseño
+
+
+
+
+
+
+### 🗄️ Tablas de origen de PostgreSQL
+
+La base de datos operativa se denomina atlasflow_ops y contiene siete tablas de origen relacionadas.
+
+| Tabla de origen | Descripción |
+|-----------------|-------------|
+| <mark>customers</mark> | Nombres de clientes, segmentos e información del país |
+| <mark>orders</mark> | Detalles del pedido, código del producto, cantidad y plazos de entrega. |
+| <mark>inventory_balances</mark> | Existencias de almacén, cantidades reservadas e inventario dañado. |
+| <mark>carriers</mark> | Detalles del operador, niveles de servicio y regiones de origen |
+| <mark>shipments</mark> | Estado del envío, pedidos asociados, transportistas y almacenes. |
+| <mark>tracking_events</mark> | Hitos del envío, ubicaciones de seguimiento e información sobre retrasos. |
+| <mark>disruptions</mark> | Interrupciones logísticas activas, gravedad y retraso previsto |
+
+Estas tablas están relacionadas mediante claves primarias y claves foráneas, según corresponda. El generador de Python escribe en las tablas existentes en lugar de omitir PostgreSQL para publicar directamente en Kafka.
+
 
 ![image]()
 
