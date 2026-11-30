@@ -9,10 +9,13 @@ Pipeline de datos en tiempo real para logística y supply chain
 
 🚀 Ver Demo | 📊 Arquitectura | 🛠️ Stack Tecnológico
 
-### 🎯 ¿Qué es AtlasFlow?
+### 🌐 ¿Qué es AtlasFlow?
 
 AtlasFlow es un sistema de ingeniería de datos end-to-end que simula una Torre de Control Logística en tiempo real. Procesa eventos de envíos, inventarios y disrupciones de la cadena de suministro, transformándolos en insights accionables mediante una arquitectura moderna de Data Lakehouse.
 
+### 🎯El objetivo comercial
+
+es ayudar a los equipos de operaciones logísticas a identificar retrasos en los envíos, escasez de inventario, interrupciones activas y envíos de alto riesgo a medida que cambian los datos operativos.
 
 ###  💡El Problema que Resuelve
 
@@ -28,6 +31,15 @@ En la logística moderna, las empresas necesitan:
 
 AtlasFlow demuestra cómo construir esto con tecnologías open-source de última generación
 
+**Los tres dolores típicos que AtlasFlow ataca:**
+
+| Dolor operativo | Consecuencia de negocio | Cómo lo resuelve AtlasFlow |
+|-----------------|-------------------------|----------------------------|
+| Visibilidad fragmentada por sistema (ERP, WMS, TMS, carrier) | Nadie tiene la foto completa de un envío hasta fin de mes | Tabla Gold unificada por shipment_id con estado, cliente, inventario, tracking y disrupciones |
+| Reportes batch con horas de retraso | Decisiones reactivas, no predictivas |	Streaming CDC desde PostgreSQL → Kafka → Flink con checkpoints cada 10s |
+| Inventario prometido que no existe (overselling) | Quiebres de stock y pérdida de confianza |	Cálculo de ATP (Available to Promise = on_hand − reserved − damaged) expuesto como flag en la torre de control |
+
+**_El proyecto no es un ETL más: es un sistema de eventos donde cada cambio en la base operacional se propaga en segundos hasta el dashboard gerencial._**
 _______________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 ## 🏗️ Arquitectura del Sistema
@@ -107,6 +119,7 @@ flowchart TB
 
 9. **Observabilidad**: Prometheus y Grafana supervisan la plataforma y su infraestructura.
 
+![image](https://github.com/user-attachments/assets/39acdce3-18af-42d5-8df3-80bdb6e24763)
 
 ### Decisión de diseño
 
