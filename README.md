@@ -87,7 +87,7 @@ flowchart TB
     style GOLD fill:#a16207,stroke:#eab308,color:#fff,stroke-width:3px
 ```
 
-#### Flujo de tubería
+#### Flujo de los datos
 
 1. **PostgreSQL**: Almacena los datos operativos de clientes, pedidos, inventario, transportistas, envíos, eventos de seguimiento e incidencias.
 
@@ -110,6 +110,25 @@ flowchart TB
 
 ### Decisión de diseño
 
+🎨 Arquitectura de 3 Capas (Medallion)
+Capa
+Propósito
+Características
+🟠 Bronze
+Ingesta cruda
+• Append-only
+• Conserva todos los eventos CDC
+• Sin transformación
+🔵 Silver
+Calidad y normalización
+• Deduplicación
+• Validación de esquemas
+• Estandarización de datos
+🟡 Gold
+Estado actual consolidado
+• Upsert por shipment_id
+• Métricas de negocio
+• Listo para dashboards
 
 
 
