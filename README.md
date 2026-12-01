@@ -183,7 +183,6 @@ No existen modelos de estado actual de Silver separados de ocho tablas. En cambi
 La tabla Gold utiliza shipment_idcomo clave y admite actualizaciones e inserciones en tiempo real, lo que permite actualizar una fila de envío existente a medida que llegan nuevos cambios operativos.
 
 <br><br>
-<br><br>
 
 ### 📝 Contrato por capa
 
@@ -193,7 +192,6 @@ La tabla Gold utiliza shipment_idcomo clave y admite actualizaciones e insercion
 | **Silver** | `atlasflow.silver.cdc_changes` | v2 append-only | `atlasflow-silver-cdc-normalize` | Una fila por evento CDC; `$.after.*` aplanado para las 7 entidades + `quality_status` VALID/INVALID |
 | **Gold** | `atlasflow.gold.shipment_control_tower` | v2 keyed | `atlasflow-gold-control-tower-stream` | Estado actual por `shipment_id` reconstruido desde Silver; actualizaciones continuas |
 
-<br><br>
 <br><br>
 
 ### 📋 Reglas de calidad en Silver
@@ -208,7 +206,6 @@ operation ∈ {c, r, u, d} (create, read-snapshot, update, delete)
 
 Cualquier otra cosa se marca 'INVALID' y se conserva para auditoría — no se descarta.
 
-<br><br>
 <br><br>
 
 ### 🧰 Stack tecnológico
@@ -233,8 +230,6 @@ Cualquier otra cosa se marca 'INVALID' y se conserva para auditoría — no se d
 | **Automatización** | PowerShell | 7+ (scripts .ps1) | Scripts de setup, deploy, registro de conectores y smoke tests |
 
 <br><br>
-<br><br>
-
 
 ### 🗄️ Tablas de origen de PostgreSQL
 
