@@ -9,14 +9,17 @@ Pipeline de datos en tiempo real para logística y supply chain
 
 🚀 Ver Demo | 📊 Arquitectura | 🛠️ Stack Tecnológico
 
+____________________________________________________________________________________________________________________________________________________________________________________________________________________________
 ## 🌐 ¿Qué es AtlasFlow?
 
 AtlasFlow es un sistema de ingeniería de datos end-to-end que simula una Torre de Control Logística en tiempo real. Procesa eventos de envíos, inventarios y disrupciones de la cadena de suministro, transformándolos en insights accionables mediante una arquitectura moderna de Data Lakehouse.
 
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 ## 🎯El objetivo comercial
 
 es ayudar a los equipos de operaciones logísticas a identificar retrasos en los envíos, escasez de inventario, interrupciones activas y envíos de alto riesgo a medida que cambian los datos operativos.
 
+____________________________________________________________________________________________________________________________________________________________________________________________________________________________
 ##  💡El Problema que Resuelve
 
 En la logística moderna, las empresas necesitan:
@@ -31,6 +34,8 @@ En la logística moderna, las empresas necesitan:
 
 AtlasFlow demuestra cómo construir esto con tecnologías open-source de última generación
 
+<br><br>
+
 **Los tres dolores típicos que AtlasFlow ataca:**
 
 | Dolor operativo | Consecuencia de negocio | Cómo lo resuelve AtlasFlow |
@@ -39,10 +44,14 @@ AtlasFlow demuestra cómo construir esto con tecnologías open-source de última
 | Reportes batch con horas de retraso | Decisiones reactivas, no predictivas |	Streaming CDC desde PostgreSQL → Kafka → Flink con checkpoints cada 10s |
 | Inventario prometido que no existe (overselling) | Quiebres de stock y pérdida de confianza |	Cálculo de ATP (Available to Promise = on_hand − reserved − damaged) expuesto como flag en la torre de control |
 
+<br><br>
+
 **_El proyecto no es un ETL más: es un sistema de eventos donde cada cambio en la base operacional se propaga en segundos hasta el dashboard gerencial._**
 _______________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 ## 🏗️ Arquitectura del Sistema
+
+<br><br>
 
 ## 📊 Diagrama de Flujo de Datos
 
@@ -98,6 +107,9 @@ flowchart TB
     style SILVER fill:#0f766e,stroke:#14b8a6,color:#fff,stroke-width:3px
     style GOLD fill:#a16207,stroke:#eab308,color:#fff,stroke-width:3px
 ```
+
+<br><br>
+<br><br>
 
 #### Flujo de los datos
 
