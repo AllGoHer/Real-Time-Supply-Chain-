@@ -253,11 +253,11 @@ La base atlasflow_ops contiene siete tablas que modelan la operación de una emp
 ```mermaid
 erDiagram
     %% Relaciones principales (como en tu imagen)
-    customers ||--o{ orders : ""
-    orders ||--o{ shipments : ""
-    carriers ||--o{ shipments : ""
-    shipments ||--o{ tracking_events : ""
-    shipments ||--o{ disruptions : ""
+    customers ||--o{ orders : "Realiza"
+    orders ||--o{ shipments : "Genera"
+    carriers ||--o{ shipments : "Transporta"
+    shipments ||--o{ tracking_events : "Reporta"
+    shipments ||--o{ disruptions : "Sufre"
 
     customers {
         varchar customer_id PK
