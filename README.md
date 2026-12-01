@@ -45,14 +45,12 @@ AtlasFlow demuestra cómo construir esto con tecnologías open-source de última
 | Inventario prometido que no existe (overselling) | Quiebres de stock y pérdida de confianza |	Cálculo de ATP (Available to Promise = on_hand − reserved − damaged) expuesto como flag en la torre de control |
 
 <br><br>
-
 **_El proyecto no es un ETL más: es un sistema de eventos donde cada cambio en la base operacional se propaga en segundos hasta el dashboard gerencial._**
 _______________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 ## 🏗️ Arquitectura del Sistema
 
 <br><br>
-
 ## 📊 Diagrama de Flujo de Datos
 
 ```mermaid
@@ -196,6 +194,7 @@ La tabla Gold utiliza shipment_idcomo clave y admite actualizaciones e insercion
 
 ### 📋 Reglas de calidad en Silver
 
+
 quality_status = 'VALID' solo si:
 
 raw_payload IS JSON OBJECT
@@ -247,6 +246,75 @@ La base de datos operativa se denomina atlasflow_ops y contiene siete tablas de 
 
 Estas tablas están relacionadas mediante claves primarias y claves foráneas, según corresponda. El generador de Python escribe en las tablas existentes en lugar de omitir PostgreSQL para publicar directamente en Kafka.
 
+### 📦 Modelo de datos operacional
+
+La base atlasflow_ops contiene siete tablas que modelan la operación de una empresa de envíos multinacional:
+
+erDiagram
+    customers ||--o{ orders : "realiza"
+    orders ||--o{ shipments : "genera"
+    carriers ||--o{ shipments : "transporta"
+    shipments ||--o{ tracking_events : "reporta"
+    shipments ||--o{ disruptions : "sufre"
+
+    customers {
+        varchar customer_id PK
+        varchar customer_name
+        varchar customer_segment
+        char country_code
+    }
+    orders {
+        varchar order_id PK
+        varchar external_order_ref
+        varchar customer_id FK
+        varchar status
+        varchar product_sku
+        int quantity
+        numeric order_value
+        char currency
+        timestamptz promised_delivery_at
+    }
+    shipments {
+        varchar shipment_id PK
+        varchar order_id FK
+        varchar carrier_id FK
+        varchar origin_warehouse_id
+        varchar status
+        timestamptz planned_arrival_at
+        timestamptz actual_delivery_at
+        int source_version
+    }
+    tracking_events {
+        varchar event_id PK
+        varchar shipment_id FK
+        varchar event_type
+        timestamptz event_time
+        varchar location
+        int delay_minutes
+    }
+    disruptions {
+        varchar disruption_id PK
+        varchar shipment_id FK
+        varchar disruption_type
+        varchar severity
+        varchar location
+        boolean active
+    }
+    inventory_balances {
+        varchar warehouse_id PK
+        varchar product_sku PK
+        int on_hand_quantity
+        int reserved_quantity
+        int damaged_quantity
+    }
+    carriers {
+        varchar carrier_id PK
+        varchar carrier_name
+        varchar service_level
+        varchar home_region
+        boolean active
+    }
+Datos sembrados (escenario base)
 
 ![image]()
 
