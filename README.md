@@ -159,6 +159,55 @@ flowchart LR
     style GOLD fill:#ffd700,color:#000
 ```
 
+La implementación actual mantiene intencionadamente la capa Silver sencilla. Puesto que, la transmisión de oro se hará sin mesas de plata adicionales.
+
+No existen modelos de estado actual de Silver separados de ocho tablas. En cambio, Gold lee el historial de Silver CDC de solo adición y crea vistas temporales dentro de su consulta de transmisión para identificar los registros válidos más recientes para cada entidad de origen. Combina esos registros para construir el modelo de negocio a nivel de envío.
+
+La tabla Gold utiliza shipment_idcomo clave y admite actualizaciones e inserciones en tiempo real, lo que permite actualizar una fila de envío existente a medida que llegan nuevos cambios operativos.
+
+
+### Contrato por capa
+
+| Capa | Tabla Iceberg | Tipo | Job Flink | Garantía |
+|---|---|---|---|---|
+| **Bronze** | `atlasflow.bronze.cdc_events` | v2 append-only | `atlasflow-bronze-cdc` | Aterrizaje fiel del payload Kafka con metadatos de partición/offset/timestamp |
+| **Silver** | `atlasflow.silver.cdc_changes` | v2 append-only | `atlasflow-silver-cdc-normalize` | Una fila por evento CDC; `$.after.*` aplanado para las 7 entidades + `quality_status` VALID/INVALID |
+| **Gold** | `atlasflow.gold.shipment_control_tower` | v2 keyed | `atlasflow-gold-control-tower-stream` | Estado actual por `shipment_id` reconstruido desde Silver; actualizaciones continuas |
+
+### Reglas de calidad en Silver
+
+quality_status = 'VALID' solo si:
+
+raw_payload IS JSON OBJECT
+
+source_table ∈ {customers, orders, inventory_balances, carriers, shipments, tracking_events, disruptions}
+
+operation ∈ {c, r, u, d} (create, read-snapshot, update, delete)
+
+Cualquier otra cosa se marca 'INVALID' y se conserva para auditoría — no se descarta.
+
+### 🧰 Stack tecnológico
+
+| Capa | Tecnología | Versión | Rol en AtlasFlow |
+|---|---|---|---|
+| **Fuente operacional** | PostgreSQL | 17.11 (bookworm) | DB transaccional con `wal_level=logical` y slot de replicación |
+| **CDC** | Debezium Connect | 3.7.0.Final | Captura cambios vía `pgoutput`, publica a Kafka |
+| **Bus de eventos** | Apache Kafka | 4.3.1 (KRaft, sin ZooKeeper) | Tópico único `atlasflow.cdc.v1` con 3 particiones |
+| **Streaming** | Apache Flink | 1.20 (con Iceberg + Kafka connectors) | 3 jobs SQL: Bronze, Silver, Gold |
+| **Formato de tabla** | Apache Iceberg | v2 tables | Lakehouse con time travel y evolución de schema |
+| **Catálogo** | Iceberg REST Catalog | fixture (JDBC → SQLite) | Metadatos de tablas accesibles por Flink y Trino |
+| **Almacenamiento de objetos** | RustFS | 1.0.0 | S3-compatible; bucket `/warehouse` para Iceberg |
+| **Motor SQL federado** | Trino | 484 | Consulta Iceberg Gold desde Superset |
+| **BI** | Apache Superset | 6.1.0 | Dashboards de la torre de control |
+| **Métricas** | Prometheus | v3.15.1 | Scraping de Flink, Kafka y exporters |
+| **Visualización de ops** | Grafana | 13.2.4 | Dashboard *AtlasFlow Platform Observability* |
+| **Exporters** | Kafka Exporter, cAdvisor, Blackbox Exporter | — | Métricas de bus, contenedores y endpoints |
+| **UI de Kafka** | Kafbat Kafka UI | v1.5.0 | Inspección de tópicos y consumidores |
+| **Generador** | Python 3 + psycopg 3 | — | Simula la operación logística escribiendo en PostgreSQL |
+| **Orquestación** | Docker Compose | v2 (sin version: en YAML) | Levanta y coordina los 17+ servicios del stack con health checks, redes y volúmenes |
+| **Automatización** | PowerShell | 7+ (scripts .ps1) | Scripts de setup, deploy, registro de conectores y smoke tests |
+
+
 
 ### 🗄️ Tablas de origen de PostgreSQL
 
