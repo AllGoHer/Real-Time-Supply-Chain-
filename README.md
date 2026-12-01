@@ -111,7 +111,7 @@ flowchart TB
 <br><br>
 <br><br>
 
-#### Flujo de los datos
+### 🔁 Flujo de los datos
 
 1. **PostgreSQL**: Almacena los datos operativos de clientes, pedidos, inventario, transportistas, envíos, eventos de seguimiento e incidencias.
 
@@ -131,9 +131,14 @@ flowchart TB
 
 9. **Observabilidad**: Prometheus y Grafana supervisan la plataforma y su infraestructura.
 
+<br><br>
+<br><br>
 ![image](https://github.com/user-attachments/assets/39acdce3-18af-42d5-8df3-80bdb6e24763)
 
+<br><br>
+
 ### 🏅 Arquitectura medallón
+
 AtlasFlow implementa el patrón medallón estricto: cada capa tiene una responsabilidad clara y un contrato inmutable.
 
 
@@ -177,8 +182,10 @@ No existen modelos de estado actual de Silver separados de ocho tablas. En cambi
 
 La tabla Gold utiliza shipment_idcomo clave y admite actualizaciones e inserciones en tiempo real, lo que permite actualizar una fila de envío existente a medida que llegan nuevos cambios operativos.
 
+<br><br>
+<br><br>
 
-### Contrato por capa
+### 📝 Contrato por capa
 
 | Capa | Tabla Iceberg | Tipo | Job Flink | Garantía |
 |---|---|---|---|---|
@@ -186,7 +193,10 @@ La tabla Gold utiliza shipment_idcomo clave y admite actualizaciones e insercion
 | **Silver** | `atlasflow.silver.cdc_changes` | v2 append-only | `atlasflow-silver-cdc-normalize` | Una fila por evento CDC; `$.after.*` aplanado para las 7 entidades + `quality_status` VALID/INVALID |
 | **Gold** | `atlasflow.gold.shipment_control_tower` | v2 keyed | `atlasflow-gold-control-tower-stream` | Estado actual por `shipment_id` reconstruido desde Silver; actualizaciones continuas |
 
-### Reglas de calidad en Silver
+<br><br>
+<br><br>
+
+### 📋 Reglas de calidad en Silver
 
 quality_status = 'VALID' solo si:
 
@@ -197,6 +207,9 @@ source_table ∈ {customers, orders, inventory_balances, carriers, shipments, tr
 operation ∈ {c, r, u, d} (create, read-snapshot, update, delete)
 
 Cualquier otra cosa se marca 'INVALID' y se conserva para auditoría — no se descarta.
+
+<br><br>
+<br><br>
 
 ### 🧰 Stack tecnológico
 
@@ -219,6 +232,8 @@ Cualquier otra cosa se marca 'INVALID' y se conserva para auditoría — no se d
 | **Orquestación** | Docker Compose | v2 (sin version: en YAML) | Levanta y coordina los 17+ servicios del stack con health checks, redes y volúmenes |
 | **Automatización** | PowerShell | 7+ (scripts .ps1) | Scripts de setup, deploy, registro de conectores y smoke tests |
 
+<br><br>
+<br><br>
 
 
 ### 🗄️ Tablas de origen de PostgreSQL
