@@ -127,18 +127,24 @@ AtlasFlow implementa el patrón medallón estricto: cada capa tiene una responsa
 ![image](https://github.com/user-attachments/assets/2e12acd2-5bbb-4ead-a6b4-a98bb71d31c8)
 
 ```mermaid
-flowchart TD
+flowchart LR
     K["Kafka<br/>atlasflow.cdc.v1<br/>(Debezium JSON)"]
 
     subgraph BRONZE[" 🥉 BRONZE — aterrizaje crudo"]
+
+
         B1["bronze.cdc_events<br/>Iceberg v2 · append-only<br/>kafka_key, raw_payload,<br/>topic_name, partition,<br/>offset, kafka_timestamp,<br/>ingested_at = PROCTIME()"]
     end
 
     subgraph SILVER[" 🥈 SILVER — normalizado y validado"]
+
+
         S1["silver.cdc_changes<br/>Iceberg v2 · append-only<br/>55 columnas<br/>source_table, operation,<br/>entity_id, event_time,<br/>quality_status,<br/>+ 7 entidades aplanadas"]
     end
 
     subgraph GOLD[" 🥇 GOLD — estado actual de negocio"]
+
+
         G1["gold.shipment_control_tower<br/>Iceberg v2 · keyed por shipment_id<br/>estado unificado:<br/>envío + orden + cliente +<br/>carrier + inventario ATP +<br/>último tracking + disrupciones activas<br/>risk_level, inventory_shortage_flag,<br/>active_disruption_count"]
     end
 
