@@ -250,6 +250,7 @@ Estas tablas están relacionadas mediante claves primarias y claves foráneas, s
 
 La base atlasflow_ops contiene siete tablas que modelan la operación de una empresa de envíos multinacional:
 
+```mermaid
 erDiagram
     customers ||--o{ orders : "realiza"
     orders ||--o{ shipments : "genera"
@@ -315,6 +316,8 @@ erDiagram
         boolean active
     }
 Datos sembrados (escenario base)
+```
+
 
 ![image]()
 
