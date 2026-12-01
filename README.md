@@ -9,15 +9,15 @@ Pipeline de datos en tiempo real para logística y supply chain
 
 🚀 Ver Demo | 📊 Arquitectura | 🛠️ Stack Tecnológico
 
-### 🌐 ¿Qué es AtlasFlow?
+## 🌐 ¿Qué es AtlasFlow?
 
 AtlasFlow es un sistema de ingeniería de datos end-to-end que simula una Torre de Control Logística en tiempo real. Procesa eventos de envíos, inventarios y disrupciones de la cadena de suministro, transformándolos en insights accionables mediante una arquitectura moderna de Data Lakehouse.
 
-### 🎯El objetivo comercial
+## 🎯El objetivo comercial
 
 es ayudar a los equipos de operaciones logísticas a identificar retrasos en los envíos, escasez de inventario, interrupciones activas y envíos de alto riesgo a medida que cambian los datos operativos.
 
-###  💡El Problema que Resuelve
+##  💡El Problema que Resuelve
 
 En la logística moderna, las empresas necesitan:
 
@@ -121,30 +121,35 @@ flowchart TB
 
 ![image](https://github.com/user-attachments/assets/39acdce3-18af-42d5-8df3-80bdb6e24763)
 
-### Decisión de diseño
+### 🏅 Arquitectura medallón
+AtlasFlow implementa el patrón medallón estricto: cada capa tiene una responsabilidad clara y un contrato inmutable.
 
-🎨 Arquitectura de 3 Capas (Medallion)
-Capa
-Propósito
-Características
-🟠 Bronze
-Ingesta cruda
-• Append-only
-• Conserva todos los eventos CDC
-• Sin transformación
-🔵 Silver
-Calidad y normalización
-• Deduplicación
-• Validación de esquemas
-• Estandarización de datos
-🟡 Gold
-Estado actual consolidado
-• Upsert por shipment_id
-• Métricas de negocio
-• Listo para dashboards
+![image](https://github.com/user-attachments/assets/2e12acd2-5bbb-4ead-a6b4-a98bb71d31c8)
 
+```mermaid
+flowchart TD
+    K["Kafka<br/>atlasflow.cdc.v1<br/>(Debezium JSON)"]
 
+    subgraph BRONZE[" 🥉 BRONZE — aterrizaje crudo"]
+        B1["bronze.cdc_events<br/>Iceberg v2 · append-only<br/>kafka_key, raw_payload,<br/>topic_name, partition,<br/>offset, kafka_timestamp,<br/>ingested_at = PROCTIME()"]
+    end
 
+    subgraph SILVER[" 🥈 SILVER — normalizado y validado"]
+        S1["silver.cdc_changes<br/>Iceberg v2 · append-only<br/>55 columnas<br/>source_table, operation,<br/>entity_id, event_time,<br/>quality_status,<br/>+ 7 entidades aplanadas"]
+    end
+
+    subgraph GOLD[" 🥇 GOLD — estado actual de negocio"]
+        G1["gold.shipment_control_tower<br/>Iceberg v2 · keyed por shipment_id<br/>estado unificado:<br/>envío + orden + cliente +<br/>carrier + inventario ATP +<br/>último tracking + disrupciones activas<br/>risk_level, inventory_shortage_flag,<br/>active_disruption_count"]
+    end
+
+    K --> B1
+    B1 --> S1
+    S1 --> G1
+
+    style BRONZE fill:#cd7f32,color:#fff
+    style SILVER fill:#c0c0c0,color:#000
+    style GOLD fill:#ffd700,color:#000
+```
 
 
 ### 🗄️ Tablas de origen de PostgreSQL
