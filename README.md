@@ -230,22 +230,6 @@ Cualquier otra cosa se marca 'INVALID' y se conserva para auditoría — no se d
 
 <br><br>
 
-### 🗄️ Tablas de origen de PostgreSQL
-
-La base de datos operativa se denomina atlasflow_ops y contiene siete tablas de origen relacionadas.
-
-| Tabla de origen | Descripción |
-|-----------------|-------------|
-| <mark>customers</mark> | Nombres de clientes, segmentos e información del país |
-| <mark>orders</mark> | Detalles del pedido, código del producto, cantidad y plazos de entrega. |
-| <mark>inventory_balances</mark> | Existencias de almacén, cantidades reservadas e inventario dañado. |
-| <mark>carriers</mark> | Detalles del operador, niveles de servicio y regiones de origen |
-| <mark>shipments</mark> | Estado del envío, pedidos asociados, transportistas y almacenes. |
-| <mark>tracking_events</mark> | Hitos del envío, ubicaciones de seguimiento e información sobre retrasos. |
-| <mark>disruptions</mark> | Interrupciones logísticas activas, gravedad y retraso previsto |
-
-Estas tablas están relacionadas mediante claves primarias y claves foráneas, según corresponda. El generador de Python escribe en las tablas existentes en lugar de omitir PostgreSQL para publicar directamente en Kafka.
-
 ### 📦 Modelo de datos operacional
 
 La base atlasflow_ops contiene siete tablas que modelan la operación de una empresa de envíos multinacional:
@@ -324,6 +308,102 @@ erDiagram
     }
 ```
 
+### 🗄️ Tablas de origen de PostgreSQL
+
+Atlasflow_ops y contiene siete tablas de origen relacionadas.
+
+| Tabla de origen | Descripción |
+|-----------------|-------------|
+| <mark>customers</mark> | Nombres de clientes, segmentos e información del país |
+| <mark>orders</mark> | Detalles del pedido, código del producto, cantidad y plazos de entrega. |
+| <mark>inventory_balances</mark> | Existencias de almacén, cantidades reservadas e inventario dañado. |
+| <mark>carriers</mark> | Detalles del operador, niveles de servicio y regiones de origen |
+| <mark>shipments</mark> | Estado del envío, pedidos asociados, transportistas y almacenes. |
+| <mark>tracking_events</mark> | Hitos del envío, ubicaciones de seguimiento e información sobre retrasos. |
+| <mark>disruptions</mark> | Interrupciones logísticas activas, gravedad y retraso previsto |
+
+Estas tablas están relacionadas mediante claves primarias y claves foráneas, según corresponda. El generador de Python escribe en las tablas existentes en lugar de omitir PostgreSQL para publicar directamente en Kafka.
+
+### 🔢 Datos sembrados (escenario base)
+
+* 6 clientes en EE. UU., Alemania, Singapur, Países Bajos, Australia y Canadá.
+
+* 8 órdenes con SKUs SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A.
+
+* 3 almacenes: WH-US-EAST (NA-EAST), WH-EU-WEST (EU-WEST), WH-APAC-SG (APAC).
+
+* 4 carriers: Alpha (express/NA), Beta (standard/EU), Gamma (premium/GLOBAL), Delta (economy/APAC).
+
+* 8 envíos SHP-001…SHP-008, con estados iniciales mixtos (in_transit, delayed, delivered, booked, planned).
+
+
+### 🗼 Torre de control y KPIs
+
+La tabla atlasflow.gold.shipment_control_tower es el corazón del proyecto. Cada fila representa el estado actual de un envío, uniendo:
+
+La orden y el cliente asociado
+El carrier y el almacén de origen
+El inventario disponible (ATP) para el SKU en ese almacén
+El último evento de tracking registrado
+Las disrupciones activas vinculadas
+Métricas implementadas en Superset
+
+| Métrica | Expresión SQL | Significado de negocio |
+|---|---|---|
+| `total_shipments` | `COUNT(DISTINCT shipment_id)` | Volumen total monitoreado |
+| `high_risk_shipments` | `SUM(CASE WHEN risk_level = 'HIGH' THEN 1 ELSE 0 END)` | Envíos que requieren intervención |
+| `inventory_shortage_shipments` | `SUM(CASE WHEN inventory_shortage_flag = TRUE THEN 1 ELSE 0 END)` | Envíos cuyo inventario ATP no cubre la demanda |
+| `active_disruption_links` | `SUM(COALESCE(active_disruption_count, 0))` | Suma de disrupciones activas por envío |
+
+### Cálculo de ATP (Available to Promise)
+
+Texto:
+
+        ATP = on_hand_quantity − reserved_quantity − damaged_quantity
+
+
+Cuando ATP < order.quantity, el envío se marca con inventory_shortage_flag = TRUE. El escenario sembrado deja 5 de 6 filas de inventario en déficit para que la torre de control sea accionable desde el primer momento.
+
+| Almacén | SKU | on_hand | reserved | damaged | ATP | Demanda del envío |
+|---|---|---|---|---|---|---|
+| WH-US-EAST | SKU-LAPTOP-A | 120 | 85 | 2 | **33** | SHP-001 pide 40 |
+| WH-US-EAST | SKU-KEYBOARD-A | 200 | 145 | 1 | **54** | SHP-006 pide 60 |
+| WH-EU-WEST | SKU-LAPTOP-A | 100 | 20 | 5 | **75** | Cubre SHP-004 + SHP-008 |
+| WH-EU-WEST | SKU-DOCK-A | 160 | 90 | 4 | **66** | SHP-002 pide 80 |
+| WH-EU-WEST | SKU-HEADSET-A | 90 | 35 | 10 | **45** | SHP-005 pide 50 |
+| WH-APAC-SG | SKU-MONITOR-A | 70 | 42 | 3 | **25** | SHP-003 pide 30 |
+
+### ⛈️ Escenario demo: tormenta en Róterdam
+El proyecto incluye un escenario reproducible que dispara una disrupción real en el pipeline.
+
+**La historia**
+El envío SHP-008 (orden ORD-008, cliente Rhine Valley Stores, SKU-LAPTOP-A, carrier Carrier Beta) viaja desde WH-EU-WEST hacia Alemania. De pronto, una congestión portuaria de 180 minutos en el Puerto de Róterdam detiene el contenedor. El gerente de operaciones lo ve en el dashboard antes de que el cliente reclame.
+
+**Lo que ejecuta el generador (--scenario fault-bundle)**
+
+En una sola transacción PostgreSQL:
+
+Actualiza el envío SHP-008 a status = 'delayed', limpia actual_delivery_at, incrementa source_version.
+Inserta un evento de tracking tipo exception, ubicación Port of Rotterdam, delay_minutes = 180.
+Desactiva disrupciones duplicadas previas del mismo tipo para mantener idempotencia.
+Upsert de la disrupción con ID estable DSP-DEMO-SHP-008: tipo port_congestion, severidad high, expected_delay_minutes = 180, active = TRUE.
+
+
+**Propagación automática**
+
+PostgreSQL (UPDATE + 2 INSERTs)
+   └─→ Debezium captura los 3 cambios
+        └─→ Kafka publica 3 eventos en atlasflow.cdc.v1
+             └─→ Flink Bronze los aterriza
+                  └─→ Silver los normaliza
+                       └─→ Gold actualiza la fila de SHP-008:
+                            risk_level → HIGH
+                            active_disruption_count → 1
+                            inventory_shortage_flag → TRUE
+
+
+
+⚠️ **Idempotencia clave:** el disruption_id es estable (DSP-DEMO-SHP-008) y se usa ON CONFLICT DO UPDATE, así el escenario puede ejecutarse N veces sin acumular disrupciones duplicadas. SHP-008 además nunca pasa a delivered en el generador baseline, para que el fault bundle siga siendo reutilizable.
 
 ![image]()
 
