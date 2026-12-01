@@ -252,11 +252,12 @@ La base atlasflow_ops contiene siete tablas que modelan la operación de una emp
 
 ```mermaid
 erDiagram
-    customers ||--o{ orders : "realiza"
-    orders ||--o{ shipments : "genera"
-    carriers ||--o{ shipments : "transporta"
-    shipments ||--o{ tracking_events : "reporta"
-    shipments ||--o{ disruptions : "sufre"
+    %% Relaciones principales (como en tu imagen)
+    customers ||--o{ orders : ""
+    orders ||--o{ shipments : ""
+    carriers ||--o{ shipments : ""
+    shipments ||--o{ tracking_events : ""
+    shipments ||--o{ disruptions : ""
 
     customers {
         varchar customer_id PK
@@ -264,6 +265,7 @@ erDiagram
         varchar customer_segment
         char country_code
     }
+
     orders {
         varchar order_id PK
         varchar external_order_ref
@@ -275,6 +277,7 @@ erDiagram
         char currency
         timestamptz promised_delivery_at
     }
+
     shipments {
         varchar shipment_id PK
         varchar order_id FK
@@ -285,6 +288,7 @@ erDiagram
         timestamptz actual_delivery_at
         int source_version
     }
+
     tracking_events {
         varchar event_id PK
         varchar shipment_id FK
@@ -293,6 +297,7 @@ erDiagram
         varchar location
         int delay_minutes
     }
+
     disruptions {
         varchar disruption_id PK
         varchar shipment_id FK
@@ -301,6 +306,7 @@ erDiagram
         varchar location
         boolean active
     }
+
     inventory_balances {
         varchar warehouse_id PK
         varchar product_sku PK
@@ -308,6 +314,7 @@ erDiagram
         int reserved_quantity
         int damaged_quantity
     }
+
     carriers {
         varchar carrier_id PK
         varchar carrier_name
@@ -315,7 +322,6 @@ erDiagram
         varchar home_region
         boolean active
     }
-Datos sembrados (escenario base)
 ```
 
 
