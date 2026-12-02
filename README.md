@@ -658,6 +658,8 @@ bash:
 
 El generador implementa su propio load_dotenv() y no depende de python-dotenv.
 
+<br><br>
+
 ### ⚡ Puesta en marcha rápida ⚡
 
 1️⃣ **Clonar el Repositorio**
@@ -667,6 +669,7 @@ Powershell:
             git clone https://github.com/AllGoHer/Real-Time-Supply-Chain.git
             cd atlasflow_logistics
 
+<br><br>
 
 2️⃣ **Preparar el Entorno Local**
 
@@ -690,6 +693,7 @@ Powershell:
             # Preparar entorno local (crea .env y estructura)
             .\scripts\prepare-local-env.ps1
 
+<br><br>
 
 3️⃣ **Configurar Variables de Entorno**
 
@@ -702,6 +706,7 @@ Powershell:
             # Generar contraseñas seguras con PowerShell:
             -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object {[char]$_})
 
+<br><br>
 
 **Variables críticas a configurar:**
 
@@ -715,6 +720,7 @@ Powershell:
 
 * GRAFANA_ADMIN_PASSWORD - Contraseña de admin de Grafana.
 
+<br><br>
 
 4️⃣ **Levantar la Infraestructura**
 
@@ -749,17 +755,22 @@ Powershell:
 
             .\scripts\create-connect-topics.ps1
 
+<br><br>
 **Paso 2: Configurar Publicaciones CDC**
 
 Powershell:
 
             .\scripts\setup-cdc-publications.ps1
 
+<br><br>
+
 **Paso 3: Registrar Conector Debezium**
 
 Powershell:
 
         .\scripts\register-debezium-connectors.ps1
+
+<br><br>
 
 **Paso 4: Lanzar los jobs Flink por etapas** 
 
@@ -806,6 +817,7 @@ Powershell:
 
 **Verificar en Flink UI**: Deberías ver `atlasflow-gold-control-tower-stream` en estado **RUNNING**.
 
+<br><br>
 
 **5. Validar el pipeline end-to-end**
 
@@ -833,6 +845,7 @@ Resultado esperado:
                     Smoke-test summary: 13 passed, 0 failed
 
 
+<br><br>
 
 **Paso 6: Conectar Superset a Trino**
 
@@ -848,6 +861,7 @@ Resultado esperado:
 
 6. Click **Test Connection** y luego **Connect**
 
+<br><br>
 
 **Paso 7: Crear Dashboards**
 
@@ -873,6 +887,8 @@ Métricas para Superset
 | inventory_shortage_shipments | SUM(CASE WHEN inventory_shortage_flag = TRUE THEN 1 ELSE 0 END) | Envíos con quiebre de inventario |
 | active_disruption_links | SUM(COALESCE(active_disruption_count, 0)) | Total de disrupciones activas |
 
+<br><br>
+
 **Visualizaciones Recomendadas**
 
 1. **Mapa de calor de riesgos** - Distribución geográfica de envíos por nivel de riesgo.
@@ -885,15 +901,20 @@ Métricas para Superset
 
 ___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 ### 🎲 Generador de eventos logísticos
+
 El script generators/generate_logistics_data.py es el motor que simula la operación. Escribe únicamente en PostgreSQL; Debezium hace el resto.
 
 **Escenarios Disponibles**
+
+<br><br>
 
 🟢 **Baseline (Operación Normal)**
 
 Powershell:
 
             .\.venv\Scripts\python.exe .\generators\generate_logistics_data.py --scenario baseline --count 12 --seed 7
+
+
 
 **Qué hace:**
 
@@ -904,6 +925,8 @@ Powershell:
 * Ajusta cantidades de inventario si es necesario.
 
 * No genera eventos "delivered" para envíos con quiebre de inventario.
+
+  <br><br>
   
 🔴 **Fault-Bundle (Simulación de Disrupción)**
 
@@ -921,7 +944,8 @@ Powershell:
   
 * Usa ID estable para evitar duplicados en ejecuciones repetidas.
 
-  
+ <br><br>
+ 
 🔵 **Modo Continuo (Demo en Vivo)**
 
 Powershell:
@@ -946,6 +970,98 @@ El generador implementa reglas de negocio realistas:
 ✅ **Quiebres de inventario** previenen eventos "delivered" prematuros.
 ✅ **Transacciones atómicas** en PostgreSQL garantizan consistencia.
 
+
+### Parámetros
+
+| Flag | Tipo | Default | Descripción |
+|---|---|---|---|
+| `--scenario` | `baseline` \| `fault-bundle` | `baseline` | Tipo de evento a generar |
+| `--count` | int (1–500) | 12 | Eventos de tracking por batch baseline |
+| `--seed` | int | 7 | Semilla para reproducibilidad |
+| `--continuous` | flag | off | Repite batches baseline hasta Ctrl+C |
+| `--interval-seconds` | float (≥1) | 30 | Pausa entre batches en modo continuo |
+
+### Máquina de estados del generador
+
+El generador mantiene coherencia entre el estado del envío y el último evento de tracking:
+
+* delivered → permanece entregado (no se regenera).
+
+* delayed / exception → sigue reportando delays.
+
+* SHP-008 → pesos [in_transit:5, arrived_facility:3, delay:2], nunca delivered (preserva el fault bundle).
+
+* Envíos con faltante de inventario → nunca pasan a delivered (un envío completado no debería verse accionable en Gold).
+
+status_for_event() traduce el último evento al estado del envío: delay → delayed, delivered → delivered, resto → in_transit. synchronize_shipment_status() actualiza la fila solo cuando algo cambió, e incrementa source_version.
+
+### Tests de humo
+
+* `smoke-test-atlasflow.py` — verifica end-to-end: conectividad, jobs Flink en RUNNING, tabla Gold consultable. Sus modos de fallo típicos son FAIL | Gold table query o FAIL | Flink jobs, que indican que el snapshot inicial CDC aún no ha propagado.
+
+* `wait-for-cdc-snapshot.py` — bloquea hasta que una tabla Iceberg tenga ≥ N filas (espera el snapshot inicial de Debezium).
+
+* `wait-for-demo-events.py` — bloquea hasta que los eventos del fault bundle sean visibles en Silver.
+
+
+### Dashboard de observabilidad
+
+Grafana expone el dashboard AtlasFlow Platform Observability con métricas de:
+
+* **Flink**: throughput, checkpoint latency, backpressure, jobs running.
+
+* **Kafka**: lag por partición, consumo del grupo atlasflow-bronze-v1.
+
+* **Contenedores**: CPU, memoria, red (vía cAdvisor).
+
+* **Endpoints**: probes de salud (vía Blackbox Exporter).
+
+
+### Consulta de validación en Trino 
+
+sql:
+
+    -- Verificar estado actual de la torre de control
+    SELECT shipment_id,
+           shipment_status,
+           risk_level,
+           inventory_shortage_flag,
+           active_disruption_count,
+           tracking_event_type,
+           tracking_location
+    FROM atlasflow.gold.shipment_control_tower
+    WHERE risk_level = 'HIGH'
+    ORDER BY active_disruption_count DESC;
+
+## 📊 Panel de control
+
+El panel comercial principal está integrado en Apache Superset y utiliza la conexión Trino a la tabla Gold Iceberg.
+
+Conjunto de datos de oro:
+
+`atlasflow.gold.shipment_control_tower`
+
+El panel de control debe enfatizar el riesgo de envío y las acciones operativas.
+
+Visualizaciones sugeridas:
+
+1. Envíos totales — Número grande
+
+2. Envíos de alto riesgo — gran número
+
+3. Escasez de inventario — Número grande
+
+4. Enlaces de interrupción activa — Número grande
+
+5. Distribución de envíos por nivel de riesgo — Tabla de anillos
+
+6. Envíos de alto riesgo por transportista — gráfico de barras horizontales
+
+7. Escasez de inventario por región de almacén — gráfico de barras
+
+8. Envíos que requieren atención — Tabla
+
+La tabla debe resaltar los envíos ALTOS y MEDIOS y mostrar información `primary_risk_reason` sobre retrasos en el seguimiento, escasez de inventario e interrupciones.
 
 ![image]()
 
