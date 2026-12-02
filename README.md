@@ -331,13 +331,13 @@ Estas tablas están relacionadas mediante claves primarias y claves foráneas, s
 
 * **6 clientes en** EE. UU., Alemania, Singapur, Países Bajos, Australia y Canadá.
 
-* **8 órdenes** con <sub>SKUs SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A</sub>.
+* **8 órdenes con SKUs** SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A.
 
 * **3 almacenes:** WH-US-EAST **(NA-EAST)**, WH-EU-WEST **(EU-WEST)**, WH-APAC-SG **(APAC)**.
 
 * **4 carriers:** Alpha (express/NA), Beta (standard/EU), Gamma (premium/GLOBAL), Delta (economy/APAC).
 
-* **8 envíos** <sub>SHP-001…SHP-008</sub>, con estados iniciales mixtos (<sup>in_transit, delayed, delivered, booked, planned</sup>).
+* **8 envíos** <sub>SHP-001…SHP-008</sub>, con estados iniciales mixtos (in_transit, delayed, delivered, booked, planned).
 
 <br><br>
 
