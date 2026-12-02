@@ -389,9 +389,9 @@ Cuando ATP < order.quantity, el envío se marca con inventory_shortage_flag = TR
 | WH-APAC-SG | SKU-MONITOR-A | 70 | 42 | 3 | **25** | SHP-003 pide 30 |
 
 <br><br>
-
-### ⛈️ Escenario demo: tormenta en Róterdam
-
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+## ⛈️ Escenario demo: tormenta en Róterdam
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 El proyecto incluye un escenario reproducible que dispara una disrupción real en el pipeline.
 
 **La historia**
@@ -409,6 +409,7 @@ En una sola transacción PostgreSQL:
 
 4. Upsert de la disrupción con ID estable DSP-DEMO-SHP-008: tipo port_congestion, severidad high, expected_delay_minutes = 180, active = TRUE.
 
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 **Propagación automática**
 
@@ -435,7 +436,7 @@ En una sola transacción PostgreSQL:
 
 ⚠️ **Idempotencia clave:** el disruption_id es estable (DSP-DEMO-SHP-008) y se usa ON CONFLICT DO UPDATE, así el escenario puede ejecutarse N veces sin acumular disrupciones duplicadas. SHP-008 además nunca pasa a delivered en el generador baseline, para que el fault bundle siga siendo reutilizable.
 
-____________________________________________________________________________________________________________________________________________________________________________________________________________________________
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 ### 📂 Estructura del repositorio
 
@@ -636,7 +637,39 @@ La transformación actual del Oro aplica la siguiente prioridad:
 
 La `primary_risk_reason` columna explica la primera condición de riesgo aplicable. Esto permite a los equipos de operaciones priorizar los envíos y comprender por qué requieren atención.
 
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 
+## 🚀 Ejecución del proyecto
+
+✅ **Requisitos previos**
+
+| Componente | Versión mínima | Notas |
+|---|---|---|
+| Docker Desktop / Engine | 24.x | Con plugin Compose v2 |
+| RAM disponible | 12 GB | El stack completo (Flink JM+TM, Superset, Trino, Kafka, PG, Grafana) es exigente |
+| Disco libre | 5 GB | Imágenes + volúmenes RustFS y checkpoints |
+| Python | 3.10+ | Solo para el generador y los scripts de espera |
+| PowerShell o Bash | — | Los scripts `.ps1` están orientados a Windows; en macOS/Linux usar equivalentes bash |
+
+**Paquetes Python del generador**
+bash:
+
+        pip install "psycopg[binary]"
+
+El generador implementa su propio load_dotenv() y no depende de python-dotenv.
+
+### ⚡ Puesta en marcha rápida ⚡
+
+1️⃣ Clonar el Repositorio
+
+Powershell:
+
+            git clone https://github.com/AllGoHer/Real-Time-Supply-Chain.git
+            cd atlasflow-logistics-pipeline
+
+python -m venv .venv
+source .venv/bin/activate          # En Windows: .venv\Scripts\activate
+pip install "psycopg[binary]"
 ![image]()
 
 ![image]()
