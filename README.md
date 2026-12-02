@@ -331,7 +331,7 @@ Estas tablas están relacionadas mediante claves primarias y claves foráneas, s
 
 * 6 clientes en EE. UU., Alemania, Singapur, Países Bajos, Australia y Canadá.
 
-* 8 órdenes con <small>SKUs SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A</small>.
+* 8 órdenes con <sub><sup>SKUs SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A</sup></sub>.
 
 * 3 almacenes: <small>WH-US-EAST</small> **(NA-EAST)**, <small>WH-EU-WEST</small> **(EU-WEST)**, <small>WH-APAC-SG</small> **(APAC)**.
 
