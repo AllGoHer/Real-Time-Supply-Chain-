@@ -660,17 +660,228 @@ El generador implementa su propio load_dotenv() y no depende de python-dotenv.
 
 ### ⚡ Puesta en marcha rápida ⚡
 
-1️⃣ Clonar el Repositorio
+1️⃣ **Clonar el Repositorio**
 
 Powershell:
 
             git clone https://github.com/AllGoHer/Real-Time-Supply-Chain.git
-            cd atlasflow-logistics-pipeline
+            cd atlasflow_logistics
 
-python -m venv .venv
-source .venv/bin/activate          # En Windows: .venv\Scripts\activate
-pip install "psycopg[binary]"
-![image]()
+
+2️⃣ **Preparar el Entorno Local**
+
+Powershell:
+
+            # Crear entorno virtual Python
+            python -m venv .venv
+            
+            # Activar entorno virtual
+            # Windows:
+            .venv\Scripts\activate
+            # Linux/Mac:
+            source .venv/bin/activate
+            
+            # Instalar dependencias
+            pip install -r requirements.txt
+            
+            # Permitir ejecución de scripts (Windows)
+            Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+            
+            # Preparar entorno local (crea .env y estructura)
+            .\scripts\prepare-local-env.ps1
+
+
+3️⃣ **Configurar Variables de Entorno**
+
+Powershell:
+
+            # Copiar plantilla de .env
+            Copy-Item .env.example .env
+            
+            # Editar .env y reemplaza todos los valores CHANGE_ME_* con valores reales
+            # Generar contraseñas seguras con PowerShell:
+            -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object {[char]$_})
+
+
+**Variables críticas a configurar:**
+
+* POSTGRES_PASSWORD - Contraseña de PostgreSQL.
+
+* CDC_PASSWORD - Contraseña del rol CDC.
+  
+* RUSTFS_ACCESS_KEY y RUSTFS_SECRET_KEY - Credenciales S3.
+  
+* SUPERSET_ADMIN_PASSWORD - Contraseña de admin de Superset.
+
+* GRAFANA_ADMIN_PASSWORD - Contraseña de admin de Grafana.
+
+
+4️⃣ **Levantar la Infraestructura**
+
+Powershell:
+
+docker compose up -d --build
+
+Esto levanta 13 servicios: PostgreSQL, Kafka, Debezium Connect, RustFS, Iceberg REST, Flink JobManager + TaskManager, Trino, Superset (+ su DB y init), Prometheus, Grafana, Kafka UI y los exporters.
+
+<mark>**Importante**</mark>: Los scripts de inicialización de PostgreSQL se ejecutan automáticamente cuando se crea por primera vez el volumen de datos de PostgreSQL. Los volúmenes Docker existentes preservan sus datos.
+
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+## 🎮 Uso del Sistema
+
+### 📊 Acceso a Interfaces Web
+
+| Servicio | URL | Credenciales |
+|----------|-----|--------------|
+| Apache Flink | http://localhost:8081 | Sin autenticación |
+| Kafka UI | http://localhost:8090 | Sin autenticación |
+| Trino | http://localhost:18080 | Usuario: atlasadmin |
+| Apache Superset | http://localhost:8088 | atlasadmin / SUPERSET_ADMIN_PASSWORD |
+| Grafana | http://localhost:3000 | atlasadmin / GRAFANA_ADMIN_PASSWORD |
+| Prometheus | http://localhost:9090 | Sin autenticación |
+
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+### 🔄 Flujo de Trabajo Completo
+
+**Paso 1: Crear Topics de Kafka**
+
+Powershell:
+
+            .\scripts\create-connect-topics.ps1
+
+**Paso 2: Configurar Publicaciones CDC**
+
+Powershell:
+
+            .\scripts\setup-cdc-publications.ps1
+
+**Paso 3: Registrar Conector Debezium**
+
+Powershell:
+
+        .\scripts\register-debezium-connectors.ps1
+
+**Paso 4: Lanzar los jobs Flink por etapas** 
+
+* **Iniciar Capa Bronze**
+
+Powershell:
+
+        .\scripts\submit-streaming-stage.ps1 -Stage Bronze
+
+**Verificar en Flink UI**: Deberías ver `atlasflow-bronze-cdc` en estado **RUNNING**.
+
+* **Esperar Snapshot Inicial**
+
+Powershell:
+
+        .\.venv\Scripts\python.exe .\scripts\wait-for-cdc-snapshot.py --table atlasflow.bronze.cdc_events --minimum-rows 34 --timeout 60
+
+
+Este script espera hasta que Debezium complete el snapshot inicial de PostgreSQL (34 filas de las 7 tablas).
+
+
+* **Iniciar Capa Silver**
+
+Powershell:
+
+            .\scripts\submit-streaming-stage.ps1 -Stage Silver
+
+**Verificar en Flink UI**: Deberías ver `atlasflow-silver-cdc-normalize` en estado **RUNNING**.
+
+
+* **Esperar Snapshot**
+
+Powershell:
+
+python ./scripts/wait-for-cdc-snapshot.py --table atlasflow.silver.cdc_changes --minimum-rows 34 --timeout 60
+
+
+* **Iniciar Capa Gold**
+
+Powershell:
+
+            .\scripts\start-gold-stream.ps1
+
+
+**Verificar en Flink UI**: Deberías ver `atlasflow-gold-control-tower-stream` en estado **RUNNING**.
+
+
+**5. Validar el pipeline end-to-end**
+
+Powershell:
+
+            .\.venv\Scripts\python.exe .\scripts\smoke-test-atlasflow.py
+
+
+Resultado esperado:
+
+                    PASS | PostgreSQL: TCP localhost:55432 accepts connections
+                    PASS | Kafka: TCP localhost:9092 accepts connections
+                    PASS | Kafka Connect: HTTP 200 http://localhost:8084/connectors
+                    PASS | Kafka UI: HTTP 200 http://localhost:8090/actuator/health
+                    PASS | Iceberg REST: HTTP 200 http://localhost:18181/v1/config
+                    PASS | Flink: HTTP 200 http://localhost:8081/overview
+                    PASS | Trino: HTTP 200 http://localhost:18080/v1/info
+                    PASS | Superset: HTTP 200 http://localhost:8088/health
+                    PASS | Prometheus: HTTP 200 http://localhost:9090/-/ready
+                    PASS | Grafana: HTTP 200 http://localhost:3000/api/health
+                    PASS | Debezium: one Debezium connector and its task are RUNNING
+                    PASS | Flink jobs: Bronze, Silver CDC, Silver models, and Gold streaming jobs are RUNNING
+                    PASS | Gold table query: query completed; row_count=8
+
+                    Smoke-test summary: 13 passed, 0 failed
+
+
+
+**Paso 6: Conectar Superset a Trino**
+
+1. Abrir http://localhost:8088
+
+2. Ir a **Settings → Database Connections**
+
+3. Click en **+ Database**
+
+4. Seleccionar **Trino**
+
+5. Usar URI: `trino://atlasflow@trino:8080/atlasflow/gold`
+
+6. Click **Test Connection** y luego **Connect**
+
+
+**Paso 7: Crear Dashboards**
+
+1. Ir a **Datasets → + Dataset**
+
+2. Seleccionar tabla `shipment_control_tower`
+
+3. Click **Create and Explore Dataset**.
+
+4. Agregar métricas personalizadas (ver sección de métricas abajo).
+
+5. Crear gráficos y dashboards.
+
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+### 📈 Métricas de Negocio
+
+Métricas para Superset
+
+| Métrica | Expresión SQL | Descripción |
+|---------|---------------|-------------|
+| total_shipments | COUNT(DISTINCT shipment_id) | Total de envíos activos |
+| high_risk_shipments | SUM(CASE WHEN risk_level = 'HIGH' THEN 1 ELSE 0 END) | Envíos en riesgo alto |
+| inventory_shortage_shipments | SUM(CASE WHEN inventory_shortage_flag = TRUE THEN 1 ELSE 0 END) | Envíos con quiebre de inventario |
+| active_disruption_links | SUM(COALESCE(active_disruption_count, 0)) | Total de disrupciones activas |
+
+**Visualizaciones Recomendadas**
+
+1. **Mapa de calor de riesgos** - Distribución geográfica de envíos por nivel de riesgo.
+
+2. **Serie temporal de disrupciones** - Evolución de incidentes logísticos.
+
+3. **KPIs de inventario** - Stock disponible vs. reservado por almacén.
+
+4. **Timeline de envíos** - Estado actual de cada shipment con alertas.
 
 ![image]()
 
