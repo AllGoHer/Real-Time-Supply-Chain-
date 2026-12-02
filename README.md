@@ -329,28 +329,33 @@ Estas tablas están relacionadas mediante claves primarias y claves foráneas, s
 
 ### 🔢 Datos sembrados (escenario base)
 
-* **6 clientes en** EE. UU., Alemania, Singapur, Países Bajos, Australia y Canadá.
+* **6 clientes:** EE. UU., Alemania, Singapur, Países Bajos, Australia y Canadá.
 
-* **8 órdenes con SKUs** SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A.
+* **8 órdenes con SKUs:**  SKU-LAPTOP-A,  SKU-DOCK-A,  SKU-MONITOR-A,  SKU-HEADSET-A,  SKU-KEYBOARD-A.
 
 * **3 almacenes:** WH-US-EAST **(NA-EAST)**, WH-EU-WEST **(EU-WEST)**, WH-APAC-SG **(APAC)**.
 
 * **4 carriers:** Alpha (express/NA), Beta (standard/EU), Gamma (premium/GLOBAL), Delta (economy/APAC).
 
-* **8 envíos** <sub>SHP-001…SHP-008</sub>, con estados iniciales mixtos (in_transit, delayed, delivered, booked, planned).
+* **8 envíos:** SHP-001…SHP-008, con estados iniciales mixtos (in_transit, delayed, delivered, booked, planned).
 
 <br><br>
 
 ### 🗼 Torre de control y KPIs
 
-La tabla atlasflow.gold.shipment_control_tower es el corazón del proyecto. Cada fila representa el estado actual de un envío, uniendo:
+La tabla <mark>atlasflow.gold.shipment_control_tower</mark> es el corazón del proyecto. Cada fila representa el estado actual de un envío, uniendo:
 
-La orden y el cliente asociado
-El carrier y el almacén de origen
-El inventario disponible (ATP) para el SKU en ese almacén
-El último evento de tracking registrado
-Las disrupciones activas vinculadas
-Métricas implementadas en Superset
+* La orden y el cliente asociado.
+  
+* El carrier y el almacén de origen.
+
+* El inventario disponible (ATP) para el SKU en ese almacén.
+
+* El último evento de tracking registrado.
+
+* Las disrupciones activas vinculadas.
+
+* Métricas implementadas en Superset.
 
 <br><br>
 
@@ -392,26 +397,37 @@ El proyecto incluye un escenario reproducible que dispara una disrupción real e
 **La historia**
 El envío SHP-008 (orden ORD-008, cliente Rhine Valley Stores, SKU-LAPTOP-A, carrier Carrier Beta) viaja desde WH-EU-WEST hacia Alemania. De pronto, una congestión portuaria de 180 minutos en el Puerto de Róterdam detiene el contenedor. El gerente de operaciones lo ve en el dashboard antes de que el cliente reclame.
 
-**Lo que ejecuta el generador (--scenario fault-bundle)**
+**Lo que ejecuta el generador** (--scenario fault-bundle)
 
 En una sola transacción PostgreSQL:
 
-Actualiza el envío SHP-008 a status = 'delayed', limpia actual_delivery_at, incrementa source_version.
-Inserta un evento de tracking tipo exception, ubicación Port of Rotterdam, delay_minutes = 180.
-Desactiva disrupciones duplicadas previas del mismo tipo para mantener idempotencia.
-Upsert de la disrupción con ID estable DSP-DEMO-SHP-008: tipo port_congestion, severidad high, expected_delay_minutes = 180, active = TRUE.
+1. Actualiza el envío SHP-008 a status = 'delayed', limpia actual_delivery_at, incrementa source_version.
+
+2. Inserta un evento de tracking tipo exception, ubicación Port of Rotterdam, delay_minutes = 180.
+
+3. Desactiva disrupciones duplicadas previas del mismo tipo para mantener idempotencia.
+
+4. Upsert de la disrupción con ID estable DSP-DEMO-SHP-008: tipo port_congestion, severidad high, expected_delay_minutes = 180, active = TRUE.
 
 
 **Propagación automática**
 
 PostgreSQL (UPDATE + 2 INSERTs)
+   
    └─→ Debezium captura los 3 cambios
+        
         └─→ Kafka publica 3 eventos en atlasflow.cdc.v1
+             
              └─→ Flink Bronze los aterriza
+                  
                   └─→ Silver los normaliza
+                       
                        └─→ Gold actualiza la fila de SHP-008:
+                            
                             risk_level → HIGH
+                            
                             active_disruption_count → 1
+                            
                             inventory_shortage_flag → TRUE
 
 
