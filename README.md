@@ -412,23 +412,24 @@ En una sola transacción PostgreSQL:
 
 **Propagación automática**
 
-PostgreSQL (UPDATE + 2 INSERTs)
+
+    PostgreSQL (UPDATE + 2 INSERTs)
    
-   └─→ Debezium captura los 3 cambios
+       └─→ Debezium captura los 3 cambios
         
-       └─→ Kafka publica 3 eventos en atlasflow.cdc.v1
+           └─→ Kafka publica 3 eventos en atlasflow.cdc.v1
              
-            └─→ Flink Bronze los aterriza
+                └─→ Flink Bronze los aterriza
                   
-                └─→ Silver los normaliza
+                    └─→ Silver los normaliza
                        
-                    └─→ Gold actualiza la fila de SHP-008:
+                        └─→ Gold actualiza la fila de SHP-008:
                             
-                            risk_level → HIGH
+                                risk_level → HIGH
                             
-                            active_disruption_count → 1
+                                active_disruption_count → 1
                             
-                            inventory_shortage_flag → TRUE
+                                inventory_shortage_flag → TRUE
 
 
 ![image](https://github.com/user-attachments/assets/bce32ff8-e47b-4e34-972e-2a8e813ec2f2)
