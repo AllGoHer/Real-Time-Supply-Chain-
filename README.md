@@ -307,6 +307,7 @@ erDiagram
         boolean active
     }
 ```
+<br><br>
 
 ### 🗄️ Tablas de origen de PostgreSQL
 
@@ -324,18 +325,21 @@ Atlasflow_ops y contiene siete tablas de origen relacionadas.
 
 Estas tablas están relacionadas mediante claves primarias y claves foráneas, según corresponda. El generador de Python escribe en las tablas existentes en lugar de omitir PostgreSQL para publicar directamente en Kafka.
 
+<br><br>
+
 ### 🔢 Datos sembrados (escenario base)
 
 * 6 clientes en EE. UU., Alemania, Singapur, Países Bajos, Australia y Canadá.
 
-* 8 órdenes con SKUs SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A.
+* 8 órdenes con <small>SKUs SKU-LAPTOP-A, SKU-DOCK-A, SKU-MONITOR-A, SKU-HEADSET-A, SKU-KEYBOARD-A</small>.
 
-* 3 almacenes: WH-US-EAST (NA-EAST), WH-EU-WEST (EU-WEST), WH-APAC-SG (APAC).
+* 3 almacenes: <small>WH-US-EAST</small> **(NA-EAST)**, <small>WH-EU-WEST</small> **(EU-WEST)**, <small>WH-APAC-SG</small> **(APAC)**.
 
 * 4 carriers: Alpha (express/NA), Beta (standard/EU), Gamma (premium/GLOBAL), Delta (economy/APAC).
 
-* 8 envíos SHP-001…SHP-008, con estados iniciales mixtos (in_transit, delayed, delivered, booked, planned).
+* 8 envíos <small>SHP-001…SHP-008</small>, con estados iniciales mixtos (<small>in_transit, delayed, delivered, booked, planned</small>).
 
+<br><br>
 
 ### 🗼 Torre de control y KPIs
 
@@ -348,12 +352,16 @@ El último evento de tracking registrado
 Las disrupciones activas vinculadas
 Métricas implementadas en Superset
 
+<br><br>
+
 | Métrica | Expresión SQL | Significado de negocio |
 |---|---|---|
 | `total_shipments` | `COUNT(DISTINCT shipment_id)` | Volumen total monitoreado |
 | `high_risk_shipments` | `SUM(CASE WHEN risk_level = 'HIGH' THEN 1 ELSE 0 END)` | Envíos que requieren intervención |
 | `inventory_shortage_shipments` | `SUM(CASE WHEN inventory_shortage_flag = TRUE THEN 1 ELSE 0 END)` | Envíos cuyo inventario ATP no cubre la demanda |
 | `active_disruption_links` | `SUM(COALESCE(active_disruption_count, 0))` | Suma de disrupciones activas por envío |
+
+<br><br>
 
 ### Cálculo de ATP (Available to Promise)
 
@@ -364,6 +372,8 @@ Texto:
 
 Cuando ATP < order.quantity, el envío se marca con inventory_shortage_flag = TRUE. El escenario sembrado deja 5 de 6 filas de inventario en déficit para que la torre de control sea accionable desde el primer momento.
 
+<br><br>
+
 | Almacén | SKU | on_hand | reserved | damaged | ATP | Demanda del envío |
 |---|---|---|---|---|---|---|
 | WH-US-EAST | SKU-LAPTOP-A | 120 | 85 | 2 | **33** | SHP-001 pide 40 |
@@ -373,7 +383,10 @@ Cuando ATP < order.quantity, el envío se marca con inventory_shortage_flag = TR
 | WH-EU-WEST | SKU-HEADSET-A | 90 | 35 | 10 | **45** | SHP-005 pide 50 |
 | WH-APAC-SG | SKU-MONITOR-A | 70 | 42 | 3 | **25** | SHP-003 pide 30 |
 
+<br><br>
+
 ### ⛈️ Escenario demo: tormenta en Róterdam
+
 El proyecto incluye un escenario reproducible que dispara una disrupción real en el pipeline.
 
 **La historia**
