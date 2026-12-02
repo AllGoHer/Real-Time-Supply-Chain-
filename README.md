@@ -430,7 +430,17 @@ PostgreSQL (UPDATE + 2 INSERTs)
                             
                             inventory_shortage_flag → TRUE
 
+PostgreSQL (UPDATE + 2 INSERTs)
+   └─→ Debezium captura los 3 cambios
+        └─→ Kafka publica 3 eventos en atlasflow.cdc.v1
+             └─→ Flink Bronze los aterriza
+                  └─→ Silver los normaliza
+                       └─→ Gold actualiza la fila de SHP-008:
+                            risk_level → HIGH
+                            active_disruption_count → 1
+                            inventory_shortage_flag → TRUE
 
+![image](https://github.com/user-attachments/assets/bce32ff8-e47b-4e34-972e-2a8e813ec2f2)
 
 ⚠️ **Idempotencia clave:** el disruption_id es estable (DSP-DEMO-SHP-008) y se usa ON CONFLICT DO UPDATE, así el escenario puede ejecutarse N veces sin acumular disrupciones duplicadas. SHP-008 además nunca pasa a delivered en el generador baseline, para que el fault bundle siga siendo reutilizable.
 
