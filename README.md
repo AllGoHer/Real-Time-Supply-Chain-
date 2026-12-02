@@ -432,9 +432,207 @@ En una sola transacción PostgreSQL:
                                 inventory_shortage_flag → TRUE
 
 
-![image](https://github.com/user-attachments/assets/bce32ff8-e47b-4e34-972e-2a8e813ec2f2)
 
 ⚠️ **Idempotencia clave:** el disruption_id es estable (DSP-DEMO-SHP-008) y se usa ON CONFLICT DO UPDATE, así el escenario puede ejecutarse N veces sin acumular disrupciones duplicadas. SHP-008 además nunca pasa a delivered en el generador baseline, para que el fault bundle siga siendo reutilizable.
+
+____________________________________________________________________________________________________________________________________________________________________________________________________________________________
+
+### 📂 Estructura del repositorio
+
+atlasflow-logistics-pipeline/
+├── compose.yaml                          # Orquestación Docker de los 13 servicios
+├── .env.example                          # Plantilla de variables de entorno
+├── docker/
+│   └── postgres/
+│       └── init/
+│           ├── 00-atlasflow-bootstrap.sh # Rol CDC + base atlasflow_ops
+│           └── 10-atlasflow-schema.sql   # DDL + seed data + grants
+├── connectors/
+│   └── postgres-cdc-connector.json       # Configuración Debezium (RegexRouter)
+├── infra/
+│   ├── flink/
+│   │   └── Dockerfile                    # Imagen Flink + Iceberg + Kafka connectors
+│   ├── trino/
+│   │   └── catalog/
+│   │       └── atlasflow.properties      # Catálogo Iceberg en Trino
+│   ├── superset/
+│   │   └── Dockerfile                    # Superset 6.1 con config AtlasFlow
+│   └── observability/
+│       ├── prometheus/prometheus.yml
+│       ├── blackbox/blackbox.yml
+│       └── grafana/provisioning/
+├── sql/
+│   ├── bronce/                           # Plantillas SQL Flink (Bronze)
+│   ├── silver/                           # Plantillas SQL Flink (Silver)
+│   ├── gold/                             # Plantilla SQL Flink (Gold stream)
+│   └── atlasflow_queries.sql             # Consultas de validación en Trino
+├── runtime/
+│   ├── bronze/                           # Jobs Flink compilados (Bronze)
+│   ├── silver/                           # Jobs Flink compilados (Silver)
+│   └── gold/                             # Jobs Flink compilados (Gold)
+├── generators/
+│   └── generate_logistics_data.py        # Generador de eventos logísticos
+├── scripts/
+│   ├── prepare-local-env.ps1             # Preparación del entorno local
+│   ├── create-connect-topics.ps1         # Creación de tópicos Kafka
+│   ├── setup-cdc-publications.ps1        # Publicación PostgreSQL para Debezium
+│   ├── register-debezium-connectors.ps1  # Registro del connector CDC
+│   ├── submit-streaming-stage.ps1        # Submit de jobs Flink por etapa
+│   ├── start-gold-stream.ps1             # Arranque del Gold stream
+│   ├── smoke-test-atlasflow.py           # Test end-to-end de salud
+│   ├── wait-for-cdc-snapshot.py          # Espera al snapshot inicial Debezium
+│   └── wait-for-demo-events.py           # Espera a eventos del fault bundle
+└── README.md                             # Este documento
+
+
+#### ✅ Requisitos previos
+
+| Componente | Versión mínima | Notas |
+|---|---|---|
+| Docker Desktop / Engine | 24.x | Con plugin Compose v2 |
+| RAM disponible | 12 GB | El stack completo (Flink JM+TM, Superset, Trino, Kafka, PG, Grafana) es exigente |
+| Disco libre | 5 GB | Imágenes + volúmenes RustFS y checkpoints |
+| Python | 3.10+ | Solo para el generador y los scripts de espera |
+| PowerShell o Bash | — | Los scripts `.ps1` están orientados a Windows; en macOS/Linux usar equivalentes bash |
+
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+
+### 🔥 Características clave
+
+#### 1. Generación de datos operativos
+
+* Los clientes sintéticos, los pedidos, el inventario, los transportistas y los envíos se inicializan en PostgreSQL.
+
+* Los eventos de seguimiento de referencia simulan la actividad de envío normal.
+
+* La generación de paquetes de fallas crea un envío retrasado, una excepción de seguimiento y una interrupción activa del puerto.
+
+* El estado del envío está sincronizado con los eventos de seguimiento generados.
+
+* Los valores de inventario están diseñados para demostrar la escasez en múltiples regiones de almacenamiento.
+
+* La generación de líneas de base continuas opcionales puede producir actualizaciones operativas recurrentes.
+
+#### 2. Cambiar la captura de datos
+
+* Replicación lógica de PostgreSQL usandopgoutput .
+
+* Conector PostgreSQL Debezium.
+
+* Un tema consolidado de los CDC empresariales:atlasflow.cdc.v1 .
+
+* Instantánea inicial seguida de cambios continuos en la base de datos.
+
+#### 3. Capa de bronce
+
+* Ingestión continua de Kafka mediante Flink SQL.
+
+* Los sobres de Debezium crudos se almacenan en Iceberg.
+
+* Se conservan los metadatos de tema, partición, desplazamiento e ingestión de Kafka.
+  
+#### 4. Capa de plata
+
+* Procesamiento continuo de datos de Bronze Iceberg.
+
+* Extracción y normalización de JSON.
+
+* Identificadores de entidades comunes e información de la tabla fuente.
+
+* Tipos de operaciones y etiquetas de calidad de datos.
+
+* Anexar solo el historial de cambios de los CDC enatlasflow.silver.cdc_changes .
+
+#### 5. Capa de oro
+
+* Transformación de transmisión de Flink de larga duración.
+
+* Reconstrucción del estado actual a partir de la historia de Silver CDC.
+
+* Uniones entre clientes, pedidos, inventario, transportistas, envíos, seguimiento de eventos e interrupciones.
+
+* El iceberg con llave se eleva usandoshipment_id .
+
+* Clasificación del riesgo de envío y explicación del riesgo primario.
+
+* Datos comerciales a nivel de envío actualizados continuamente.
+
+#### 6. Panel de control de la torre de control logístico
+
+El conjunto de datos Gold impulsa el panel Superset, que puede incluir:
+
+* Envíos totales
+
+* Envíos de alto riesgo
+
+* Envíos por escasez de inventario
+
+* Enlaces de interrupción activa
+
+* Distribución de envíos por nivel de riesgo
+
+* Envíos de alto riesgo por transportista
+
+* Escasez de inventario por región de almacenamiento
+
+* Cola de atención de envío con el principal motivo de riesgo
+
+#### 7. Observabilidad
+
+* Colección de métricas de Prometheus.
+
+* Panel de control de observabilidad de la plataforma Grafana.
+
+* Interfaz de usuario de Kafka para inspección de temas y mensajes.
+
+* Panel de control de Flink para transmitir el estado del trabajo.
+
+* Comprobaciones del estado del servicio Docker.
+
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+### 🚦 Modelo de negocio del oro y clasificación de riesgos
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+
+La tabla Goldatlasflow.gold.shipment_control_tower contiene un registro clave por envío.
+
+Reúne:
+
+* Identificadores de envío y pedido
+
+* Información del cliente y del transportista
+
+* Región del almacén y país de destino
+
+* SKU del producto y cantidad del pedido
+
+* Inventario disponible para prometer
+
+* Último tipo, hora y ubicación del evento de seguimiento
+
+* Minutos de retraso en el seguimiento
+
+* Recuento de interrupciones activas y retraso de interrupciones esperado
+
+* Bandera de escasez de inventario
+
+* Nivel de riesgo y motivo principal del riesgo
+
+* Actualizar marca de tiempo e identificador de transmisión
+
+
+**Clasificación de riesgos**
+
+La transformación actual del Oro aplica la siguiente prioridad:
+
+| Nivel de riesgo | Condiciones |
+|-----------------|-------------|
+| ALTO	| El estado del envío es retrasado o excepcional; el seguimiento informa una excepción crítica; existe una interrupción activa; o el inventario disponible está por debajo de la cantidad del pedido |
+| BAJO	| Se entrega el estado del envío, siempre que no se aplique ninguna condición de riesgo de mayor prioridad |
+| MEDIO	| El último evento de seguimiento informa un retraso y no se aplica ninguna condición de mayor prioridad |
+| MIRAR	| No se detecta ninguna señal de riesgo de mayor prioridad |
+
+Laprimary_risk_reason columna explica la primera condición de riesgo aplicable. Esto permite a los equipos de operaciones priorizar los envíos y comprender por qué requieren atención.
+
 
 ![image]()
 
