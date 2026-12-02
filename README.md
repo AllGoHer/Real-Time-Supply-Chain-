@@ -337,7 +337,7 @@ Estas tablas están relacionadas mediante claves primarias y claves foráneas, s
 
 * 4 carriers: Alpha (express/NA), Beta (standard/EU), Gamma (premium/GLOBAL), Delta (economy/APAC).
 
-* 8 envíos <small>SHP-001…SHP-008</small>, con estados iniciales mixtos (<small>in_transit, delayed, delivered, booked, planned</small>).
+* 8 envíos <sub>SHP-001…SHP-008</sub>, con estados iniciales mixtos (<sup>in_transit, delayed, delivered, booked, planned</sup>).
 
 <br><br>
 
