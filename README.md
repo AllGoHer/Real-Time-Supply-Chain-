@@ -883,6 +883,70 @@ Métricas para Superset
 
 4. **Timeline de envíos** - Estado actual de cada shipment con alertas.
 
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+### 🎲 Generador de eventos logísticos
+El script generators/generate_logistics_data.py es el motor que simula la operación. Escribe únicamente en PostgreSQL; Debezium hace el resto.
+
+**Escenarios Disponibles**
+
+🟢 **Baseline (Operación Normal)**
+
+Powershell:
+
+            .\.venv\Scripts\python.exe .\generators\generate_logistics_data.py --scenario baseline --count 12 --seed 7
+
+**Qué hace:**
+
+* Genera 12 eventos de tracking distribuidos en los 8 envíos.
+
+* Sincroniza el estado del envío con el evento generado.
+
+* Ajusta cantidades de inventario si es necesario.
+
+* No genera eventos "delivered" para envíos con quiebre de inventario.
+  
+🔴 **Fault-Bundle (Simulación de Disrupción)**
+
+Powershell:
+
+            .\.venv\Scripts\python.exe .\generators\generate_logistics_data.py --scenario fault-bundle
+
+**Qué hace:**
+
+* Actualiza SHP-008 a estado "delayed".
+  
+* Inserta evento de tracking tipo "exception" en Puerto de Rotterdam.
+
+* Crea disrupción activa de congestión portuaria (180 minutos de retraso).
+  
+* Usa ID estable para evitar duplicados en ejecuciones repetidas.
+
+  
+🔵 **Modo Continuo (Demo en Vivo)**
+
+Powershell:
+
+            .\.venv\Scripts\python.exe .\generators\generate_logistics_data.py --scenario baseline --continuous --count 4 --interval-seconds 30 --seed 7
+
+**Qué hace:**
+
+* Genera 4 eventos cada 30 segundos.
+
+* Ideal para demostrar actualizaciones en tiempo real en dashboards.
+  
+* Presiona Ctrl+C para detener.
+  
+**Lógica de Generación Inteligente**.
+  
+El generador implementa reglas de negocio realistas:
+
+✅ **Envíos entregados** permanecen entregados (no generan nuevos eventos).
+✅ **Envíos retrasados** continúan reportando delays.
+✅ **SHP-008** se mantiene no-terminal para reutilizar el fault-bundle.
+✅ **Quiebres de inventario** previenen eventos "delivered" prematuros.
+✅ **Transacciones atómicas** en PostgreSQL garantizan consistencia.
+
+
 ![image]()
 
 ![image]()
