@@ -739,12 +739,18 @@ ________________________________________________________________________________
 
 | Servicio | URL | Credenciales |
 |----------|-----|--------------|
-| Apache Flink | http://localhost:8081 | Sin autenticación |
+| PostgreSQL | localhost:55432 | Sin autenticación |
+| Apache Kafka | localhost:9092 | Sin autenticación |
+| API de conexión de Kafka | http://localhost:8083/connectors | Sin autenticación |
 | Kafka UI | http://localhost:8090 | Sin autenticación |
+| API de almacenamiento de objetos RustFS |	http://localhost:9000 | Sin autenticación |
+| Catálogo REST de Iceberg | http://localhost:18181/v1/config | Sin autenticación |
+| Apache Flink | http://localhost:8081 | Sin autenticación |
 | Trino | http://localhost:18080 | Usuario: atlasadmin |
 | Apache Superset | http://localhost:8088 | atlasadmin / SUPERSET_ADMIN_PASSWORD |
 | Grafana | http://localhost:3000 | atlasadmin / GRAFANA_ADMIN_PASSWORD |
 | Prometheus | http://localhost:9090 | Sin autenticación |
+
 
 ___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 ### 🔄 Flujo de Trabajo Completo
@@ -1063,8 +1069,57 @@ Visualizaciones sugeridas:
 
 La tabla debe resaltar los envíos ALTOS y MEDIOS y mostrar información `primary_risk_reason` sobre retrasos en el seguimiento, escasez de inventario e interrupciones.
 
-![image]()
+![image](https://github.com/user-attachments/assets/9b06fd01-f1e9-4c45-8b86-860927e3bb6f)
 
+## 🔐 Notas de seguridad y uso
+
+* Este es un entorno educativo y de demostración local.
+
+* No exponga los servicios públicamente sin una configuración de seguridad adecuada.
+
+* Manténgase.env privado y nunca confirme credenciales o contraseñas.
+
+* No reutilice credenciales de desarrollo local en otros entornos.
+
+* No elimine los volúmenes de Docker a menos que desee eliminar intencionalmente los datos del proyecto almacenados.
+
+* El comportamiento del trabajo de transmisión debe verificarse en el entorno Docker local.
+
+
+## 🤝 Contribuciones
+
+Este proyecto es una adaptación educativa del tutorial original de Data with Jay. Las contribuciones son bienvenidas:
+
+* Fork el repositorio.
+
+* Crea una rama feature (git checkout -b feature/AmazingFeature).
+
+* Commit tus cambios (git commit -m 'Add some AmazingFeature').
+
+* Push a la rama (git push origin feature/AmazingFeature).
+
+* Abre un Pull Request.
+
+  
+## 📝 Licencia
+
+Este proyecto es de código abierto y está disponible bajo la licencia MIT. Ver LICENSE para más detalles.
+
+## 🙌 Créditos
+
+Este proyecto está construido sobre la base del excelente repositorio AtlasFlow-Logistics-Pipeline de Jaya Chandra Kadiveti. El diseño arquitectónico, las decisiones de stack, el manual de desarrollo paso a paso y la narrativa de este README son adaptación y reescritura propia orientada a valor de negocio.
+
+Agradezco al autor original por compartir un caso de uso tan completo y realista de streaming + lakehouse.
+
+
+## 📧 Contacto
+
+Tu Nombre - [Tu Email] - [Tu LinkedIn]
+Repositorio: https://github.com/TU_USUARIO/AtlasFlow
+
+
+⭐ Si este proyecto te fue útil, considera darle una estrella en GitHub!
+Hecho con ❤️ y mucho ☕ para la comunidad de Data Engineering
 ![image]()
 
 ![image]()
