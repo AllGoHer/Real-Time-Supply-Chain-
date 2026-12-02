@@ -484,7 +484,7 @@ atlasflow-logistics-pipeline/
 │   └── wait-for-demo-events.py           # Espera a eventos del fault bundle
 └── README.md                             # Este documento
 
-
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 #### ✅ Requisitos previos
 
 | Componente | Versión mínima | Notas |
@@ -497,9 +497,10 @@ atlasflow-logistics-pipeline/
 
 ___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 
-### 🔥 Características clave
+## 🔥 Características clave
+___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 
-#### 1. Generación de datos operativos
+### 1. Generación de datos operativos
 
 * Los clientes sintéticos, los pedidos, el inventario, los transportistas y los envíos se inicializan en PostgreSQL.
 
@@ -513,7 +514,7 @@ ________________________________________________________________________________
 
 * La generación de líneas de base continuas opcionales puede producir actualizaciones operativas recurrentes.
 
-#### 2. Cambiar la captura de datos
+### 2. Cambiar la captura de datos
 
 * Replicación lógica de PostgreSQL usandopgoutput .
 
@@ -523,7 +524,7 @@ ________________________________________________________________________________
 
 * Instantánea inicial seguida de cambios continuos en la base de datos.
 
-#### 3. Capa de bronce
+### 3. Capa de bronce
 
 * Ingestión continua de Kafka mediante Flink SQL.
 
@@ -531,7 +532,7 @@ ________________________________________________________________________________
 
 * Se conservan los metadatos de tema, partición, desplazamiento e ingestión de Kafka.
   
-#### 4. Capa de plata
+### 4. Capa de plata
 
 * Procesamiento continuo de datos de Bronze Iceberg.
 
@@ -543,7 +544,7 @@ ________________________________________________________________________________
 
 * Anexar solo el historial de cambios de los CDC enatlasflow.silver.cdc_changes .
 
-#### 5. Capa de oro
+### 5. Capa de oro
 
 * Transformación de transmisión de Flink de larga duración.
 
@@ -557,7 +558,7 @@ ________________________________________________________________________________
 
 * Datos comerciales a nivel de envío actualizados continuamente.
 
-#### 6. Panel de control de la torre de control logístico
+### 6. Panel de control de la torre de control logístico
 
 El conjunto de datos Gold impulsa el panel Superset, que puede incluir:
 
@@ -577,7 +578,7 @@ El conjunto de datos Gold impulsa el panel Superset, que puede incluir:
 
 * Cola de atención de envío con el principal motivo de riesgo
 
-#### 7. Observabilidad
+### 7. Observabilidad
 
 * Colección de métricas de Prometheus.
 
@@ -590,10 +591,10 @@ El conjunto de datos Gold impulsa el panel Superset, que puede incluir:
 * Comprobaciones del estado del servicio Docker.
 
 ___________________________________________________________________________________________________________________________________________________________________________________________________________________________
-### 🚦 Modelo de negocio del oro y clasificación de riesgos
+## 🚦 Modelo de negocio del oro y clasificación de riesgos
 ___________________________________________________________________________________________________________________________________________________________________________________________________________________________
 
-La tabla Goldatlasflow.gold.shipment_control_tower contiene un registro clave por envío.
+La tabla `Goldatlasflow.gold.shipment_control_tower` contiene un registro clave por envío.
 
 Reúne:
 
