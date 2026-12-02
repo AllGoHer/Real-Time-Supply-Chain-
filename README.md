@@ -619,11 +619,13 @@ Reúne:
 * Nivel de riesgo y motivo principal del riesgo
 
 * Actualizar marca de tiempo e identificador de transmisión
+<br><br>
 
 
 **Clasificación de riesgos**
 
 La transformación actual del Oro aplica la siguiente prioridad:
+
 
 | Nivel de riesgo | Condiciones |
 |-----------------|-------------|
@@ -632,7 +634,7 @@ La transformación actual del Oro aplica la siguiente prioridad:
 | MEDIO	| El último evento de seguimiento informa un retraso y no se aplica ninguna condición de mayor prioridad |
 | MIRAR	| No se detecta ninguna señal de riesgo de mayor prioridad |
 
-Laprimary_risk_reason columna explica la primera condición de riesgo aplicable. Esto permite a los equipos de operaciones priorizar los envíos y comprender por qué requieren atención.
+La `primary_risk_reason` columna explica la primera condición de riesgo aplicable. Esto permite a los equipos de operaciones priorizar los envíos y comprender por qué requieren atención.
 
 
 ![image]()
