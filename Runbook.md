@@ -668,7 +668,7 @@ Este script cierra esa brecha temporal: se queda "mirando" la tabla cada pocos s
 
 ___________________________________________________________________________________________________________________________________________________________________________________________________
 
-### Silver layer
+## Silver layer
 
 Creamos el archivo llamado Bootstrap_silver_tables.sql.template en la carpeta sql/silver 
 
