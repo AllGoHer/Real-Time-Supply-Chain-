@@ -971,11 +971,16 @@ Powershell:
 El generador implementa reglas de negocio realistas:
 
 ✅ **Envíos entregados** permanecen entregados (no generan nuevos eventos).
+
 ✅ **Envíos retrasados** continúan reportando delays.
+
 ✅ **SHP-008** se mantiene no-terminal para reutilizar el fault-bundle.
+
 ✅ **Quiebres de inventario** previenen eventos "delivered" prematuros.
+
 ✅ **Transacciones atómicas** en PostgreSQL garantizan consistencia.
 
+<br><br>
 
 ### Parámetros
 
@@ -986,6 +991,8 @@ El generador implementa reglas de negocio realistas:
 | `--seed` | int | 7 | Semilla para reproducibilidad |
 | `--continuous` | flag | off | Repite batches baseline hasta Ctrl+C |
 | `--interval-seconds` | float (≥1) | 30 | Pausa entre batches en modo continuo |
+
+<br><br>
 
 ### Máquina de estados del generador
 
@@ -1001,6 +1008,8 @@ El generador mantiene coherencia entre el estado del envío y el último evento 
 
 status_for_event() traduce el último evento al estado del envío: delay → delayed, delivered → delivered, resto → in_transit. synchronize_shipment_status() actualiza la fila solo cuando algo cambió, e incrementa source_version.
 
+<br><br>
+
 ### Tests de humo
 
 * `smoke-test-atlasflow.py` — verifica end-to-end: conectividad, jobs Flink en RUNNING, tabla Gold consultable. Sus modos de fallo típicos son FAIL | Gold table query o FAIL | Flink jobs, que indican que el snapshot inicial CDC aún no ha propagado.
@@ -1009,6 +1018,7 @@ status_for_event() traduce el último evento al estado del envío: delay → del
 
 * `wait-for-demo-events.py` — bloquea hasta que los eventos del fault bundle sean visibles en Silver.
 
+<br><br>
 
 ### Dashboard de observabilidad
 
@@ -1022,6 +1032,7 @@ Grafana expone el dashboard AtlasFlow Platform Observability con métricas de:
 
 * **Endpoints**: probes de salud (vía Blackbox Exporter).
 
+<br><br>
 
 ### Consulta de validación en Trino 
 
@@ -1038,6 +1049,8 @@ sql:
     FROM atlasflow.gold.shipment_control_tower
     WHERE risk_level = 'HIGH'
     ORDER BY active_disruption_count DESC;
+
+<br><br>
 
 ## 📊 Panel de control
 
@@ -1071,6 +1084,8 @@ La tabla debe resaltar los envíos ALTOS y MEDIOS y mostrar información `primar
 
 ![image](https://github.com/user-attachments/assets/9b06fd01-f1e9-4c45-8b86-860927e3bb6f)
 
+<br><br>
+
 ## 🔐 Notas de seguridad y uso
 
 * Este es un entorno educativo y de demostración local.
@@ -1085,6 +1100,7 @@ La tabla debe resaltar los envíos ALTOS y MEDIOS y mostrar información `primar
 
 * El comportamiento del trabajo de transmisión debe verificarse en el entorno Docker local.
 
+<br><br>
 
 ## 🤝 Contribuciones
 
@@ -1099,11 +1115,13 @@ Este proyecto es una adaptación educativa del tutorial original de Data with Ja
 * Push a la rama (git push origin feature/AmazingFeature).
 
 * Abre un Pull Request.
-
+<br><br>
   
 ## 📝 Licencia
 
 Este proyecto es de código abierto y está disponible bajo la licencia MIT. Ver LICENSE para más detalles.
+
+<br><br>
 
 ## 🙌 Créditos
 
@@ -1111,15 +1129,18 @@ Este proyecto está construido sobre la base del excelente repositorio AtlasFlow
 
 Agradezco al autor original por compartir un caso de uso tan completo y realista de streaming + lakehouse.
 
+<br><br>
 
 ## 📧 Contacto
 
-Tu Nombre - [Tu Email] - [Tu LinkedIn]
-Repositorio: https://github.com/TU_USUARIO/AtlasFlow
+Allan Gonzales - allgoher007@gmail.com 
+Repositorio: https://github.com/AllGoHer/Real-Time-Supply-Chain
 
 
-⭐ Si este proyecto te fue útil, considera darle una estrella en GitHub!
-Hecho con ❤️ y mucho ☕ para la comunidad de Data Engineering
+⭐ **Si este proyecto te fue útil, considera darle una estrella en GitHub!
+Hecho con ❤️ y mucho ☕ para la comunidad de Data Engineering**
+
+
 ![image]()
 
 ![image]()
