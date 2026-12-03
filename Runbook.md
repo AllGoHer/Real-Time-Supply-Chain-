@@ -647,25 +647,692 @@ ________________________________________________________________________________
 
 ### Silver layer
 
-![image]()
+Creamos el archivo llamado Bootstrap_silver_tables.sql.template en la carpeta sql/silver 
 
-![image]()
+Código:
 
-![image]()
+        T 'execution.runtime-mode' = 'streaming';
+        CREATE CATALOG atlasflow WITH (
+          'type' = 'iceberg', 'catalog-impl' = 'org.apache.iceberg.rest.RESTCatalog',
+          'uri' = 'http://iceberg-rest:8181', 'warehouse' = 's3://warehouse/',
+          'io-impl' = 'org.apache.iceberg.aws.s3.S3FileIO',
+          's3.endpoint' = 'http://object-store:9000',
+          's3.access-key-id' = '__RUSTFS_ACCESS_KEY__',
+          's3.secret-access-key' = '__RUSTFS_SECRET_KEY__', 's3.path-style-access' = 'true'
+        );
+        CREATE DATABASE IF NOT EXISTS atlasflow.silver;
+        CREATE TABLE IF NOT EXISTS atlasflow.silver.cdc_changes (
+          source_table STRING, operation STRING, entity_id STRING, event_time TIMESTAMP_LTZ(3),
+          customer_id STRING, customer_name STRING, customer_segment STRING, customer_country STRING,
+          order_id STRING, external_order_ref STRING, order_customer_id STRING, order_status STRING,
+          product_sku STRING, order_quantity INT, order_value STRING, currency STRING,
+          order_created_at STRING, promised_delivery_at STRING, destination_country STRING,
+          warehouse_id STRING, warehouse_name STRING, region STRING,
+          on_hand_quantity INT, reserved_quantity INT, damaged_quantity INT,
+          carrier_id STRING, carrier_name STRING, service_level STRING, home_region STRING,
+          shipment_id STRING, shipment_order_id STRING, shipment_carrier_id STRING,
+          origin_warehouse_id STRING, shipment_status STRING, planned_arrival_at STRING, actual_delivery_at STRING,
+          tracking_event_id STRING, tracking_shipment_id STRING, tracking_event_type STRING,
+          tracking_event_time STRING, tracking_location STRING, tracking_delay_minutes INT,
+          disruption_id STRING, disruption_shipment_id STRING, disruption_type STRING,
+          disruption_severity STRING, disruption_location STRING, disruption_started_at STRING,
+          disruption_expected_delay_minutes INT, disruption_active STRING,
+          quality_status STRING, kafka_topic STRING, kafka_partition INT, kafka_offset BIGINT,
+          raw_payload STRING, ingested_at TIMESTAMP_LTZ(3)
+        ) WITH ('format-version' = '2', 'write.format.default' = 'parquet');
 
-![image]()
 
-![image]()
+![image](https://github.com/user-attachments/assets/d356db81-ba52-4c72-9234-cc3213646d28)
 
-![image]()
+Y luego, el archivo 01_cdc_to_silver.sql.template.
 
-![image]()
+Código:
 
-![image]()
+        SET 'execution.runtime-mode' = 'streaming';
+        SET 'execution.checkpointing.interval' = '10s';
+        SET 'execution.checkpointing.mode' = 'EXACTLY_ONCE';
+        SET 'execution.checkpointing.timeout' = '60s';
+        SET 'execution.checkpointing.tolerable-failed-checkpoints' = '3';
+        SET 'state.checkpoints.dir' = 'file:///opt/flink/checkpoints';
+        SET 'state.savepoints.dir' = 'file:///opt/flink/savepoints';
+        SET 'table.local-time-zone' = 'UTC';
+        SET 'table.dynamic-table-options.enabled' = 'true';
+        SET 'pipeline.name' = 'atlasflow-silver-cdc-normalize';
+        CREATE CATALOG atlasflow WITH (
+          'type' = 'iceberg', 'catalog-impl' = 'org.apache.iceberg.rest.RESTCatalog',
+          'uri' = 'http://iceberg-rest:8181', 'warehouse' = 's3://warehouse/',
+          'io-impl' = 'org.apache.iceberg.aws.s3.S3FileIO',
+          's3.endpoint' = 'http://object-store:9000',
+          's3.access-key-id' = '__RUSTFS_ACCESS_KEY__',
+          's3.secret-access-key' = '__RUSTFS_SECRET_KEY__', 's3.path-style-access' = 'true'
+        );
+        
+        CREATE TEMPORARY TABLE bronze_source (
+          kafka_key STRING, raw_payload STRING, topic_name STRING, partition_id INT,
+          offset_value BIGINT, kafka_timestamp TIMESTAMP_LTZ(3), ingested_at TIMESTAMP_LTZ(3)
+        ) WITH (
+          'connector' = 'iceberg', 'catalog-name' = 'atlasflow', 'catalog-type' = 'rest',
+          'catalog-database' = 'bronze', 'catalog-table' = 'cdc_events',
+          'uri' = 'http://iceberg-rest:8181', 'warehouse' = 's3://warehouse/',
+          'io-impl' = 'org.apache.iceberg.aws.s3.S3FileIO',
+          's3.endpoint' = 'http://object-store:9000',
+          's3.access-key-id' = '__RUSTFS_ACCESS_KEY__',
+          's3.secret-access-key' = '__RUSTFS_SECRET_KEY__', 's3.path-style-access' = 'true',
+          'streaming' = 'true', 'starting-strategy' = 'TABLE_SCAN_THEN_INCREMENTAL', 'monitor-interval' = '5s'
+        );
+        
+        INSERT INTO atlasflow.silver.cdc_changes
+        SELECT
+          source_table, operation, entity_id,
+          TO_TIMESTAMP_LTZ(TRY_CAST(JSON_VALUE(event_json, '$.ts_ms' NULL ON EMPTY NULL ON ERROR) AS BIGINT), 3),
+          JSON_VALUE(event_json, '$.after.customer_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.customer_name' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.customer_segment' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.country_code' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.order_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.external_order_ref' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.customer_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.status' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.product_sku' NULL ON EMPTY NULL ON ERROR),
+          TRY_CAST(JSON_VALUE(event_json, '$.after.quantity' NULL ON EMPTY NULL ON ERROR) AS INT),
+          JSON_VALUE(event_json, '$.after.order_value' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.currency' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.order_created_at' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.promised_delivery_at' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.destination_country' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.warehouse_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.warehouse_name' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.region' NULL ON EMPTY NULL ON ERROR),
+          TRY_CAST(JSON_VALUE(event_json, '$.after.on_hand_quantity' NULL ON EMPTY NULL ON ERROR) AS INT),
+          TRY_CAST(JSON_VALUE(event_json, '$.after.reserved_quantity' NULL ON EMPTY NULL ON ERROR) AS INT),
+          TRY_CAST(JSON_VALUE(event_json, '$.after.damaged_quantity' NULL ON EMPTY NULL ON ERROR) AS INT),
+          JSON_VALUE(event_json, '$.after.carrier_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.carrier_name' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.service_level' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.home_region' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.shipment_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.order_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.carrier_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.origin_warehouse_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.status' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.planned_arrival_at' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.actual_delivery_at' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.event_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.shipment_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.event_type' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.event_time' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.location' NULL ON EMPTY NULL ON ERROR),
+          TRY_CAST(JSON_VALUE(event_json, '$.after.delay_minutes' NULL ON EMPTY NULL ON ERROR) AS INT),
+          JSON_VALUE(event_json, '$.after.disruption_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.shipment_id' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.disruption_type' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.severity' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.location' NULL ON EMPTY NULL ON ERROR),
+          JSON_VALUE(event_json, '$.after.started_at' NULL ON EMPTY NULL ON ERROR),
+          TRY_CAST(JSON_VALUE(event_json, '$.after.expected_delay_minutes' NULL ON EMPTY NULL ON ERROR) AS INT),
+          JSON_VALUE(event_json, '$.after.active' NULL ON EMPTY NULL ON ERROR),
+          CASE
+            WHEN raw_payload IS JSON OBJECT
+             AND source_table IN ('customers', 'orders', 'inventory_balances', 'carriers', 'shipments', 'tracking_events', 'disruptions')
+             AND operation IN ('c', 'r', 'u', 'd') THEN 'VALID'
+            ELSE 'INVALID'
+          END,
+          topic_name, partition_id, offset_value, raw_payload, ingested_at
+        FROM (
+          SELECT *,
+            JSON_VALUE(event_json, '$.source.table' NULL ON EMPTY NULL ON ERROR) AS source_table,
+            JSON_VALUE(event_json, '$.op' NULL ON EMPTY NULL ON ERROR) AS operation,
+            CASE JSON_VALUE(event_json, '$.source.table' NULL ON EMPTY NULL ON ERROR)
+              WHEN 'customers' THEN COALESCE(JSON_VALUE(event_json, '$.after.customer_id' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.customer_id' NULL ON EMPTY NULL ON ERROR))
+              WHEN 'orders' THEN COALESCE(JSON_VALUE(event_json, '$.after.order_id' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.order_id' NULL ON EMPTY NULL ON ERROR))
+              WHEN 'inventory_balances' THEN CONCAT(COALESCE(JSON_VALUE(event_json, '$.after.warehouse_id' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.warehouse_id' NULL ON EMPTY NULL ON ERROR)), '|', COALESCE(JSON_VALUE(event_json, '$.after.product_sku' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.product_sku' NULL ON EMPTY NULL ON ERROR)))
+              WHEN 'carriers' THEN COALESCE(JSON_VALUE(event_json, '$.after.carrier_id' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.carrier_id' NULL ON EMPTY NULL ON ERROR))
+              WHEN 'shipments' THEN COALESCE(JSON_VALUE(event_json, '$.after.shipment_id' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.shipment_id' NULL ON EMPTY NULL ON ERROR))
+              WHEN 'tracking_events' THEN COALESCE(JSON_VALUE(event_json, '$.after.event_id' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.event_id' NULL ON EMPTY NULL ON ERROR))
+              WHEN 'disruptions' THEN COALESCE(JSON_VALUE(event_json, '$.after.disruption_id' NULL ON EMPTY NULL ON ERROR), JSON_VALUE(event_json, '$.before.disruption_id' NULL ON EMPTY NULL ON ERROR))
+              ELSE NULL
+            END AS entity_id
+          FROM (
+            SELECT *,
+              COALESCE(JSON_QUERY(raw_payload, '$.payload' NULL ON EMPTY NULL ON ERROR), raw_payload) AS event_json
+            FROM bronze_source
+          ) payload_source
+        ) normalized;
 
-![image]()
+![image](https://github.com/user-attachments/assets/ff0a1178-a6e4-4937-9c42-936d249fb9e0)
 
-![image]()
+* **Normalización de Silver CDC**
+
+Inicializar el trabajo de transmisión de Silver.
+
+Powershell:
+
+          .\scripts\submit-streaming-stage.ps1 -Stage Silver
+
+![image](https://github.com/user-attachments/assets/ec194d5b-309b-4326-abcf-d2d991209fd4)
+
+Ahora, en la interface de usuario de flink deberíamos ver ejecutándose atlasflow-silver-cdc-noramlize.
+
+![image](https://github.com/user-attachments/assets/2c238b29-39ab-4747-95c9-2bc911f6c824)
+
+Ahora, verificaremos que funcione correctamente.
+
+Powershell:
+
+            .\.venv\Scripts\python.exe .\scripts\wait-for-cdc-snapshot.py --table atlasflow.silver.cdc_changes --minimum-rows 34 --timeout 60
+
+
+![image](https://github.com/user-attachments/assets/e1ea5bdb-d92e-409a-bbb8-782a0e60b2dd)
+
+En la carpeta raíz, creamos la carpeta generators y, dentro de esta, creamos el archivo generate_logistics_data.py
+
+Código:
+
+        #!/usr/bin/env python3
+        """Generate coherent logistics changes in PostgreSQL for the AtlasFlow demo.
+        
+        All writes stay in PostgreSQL. Debezium captures the existing seven-table
+        schema and publishes the same CDC record shape used by the rest of the pipeline.
+        """
+        from __future__ import annotations
+        
+        import argparse
+        import os
+        import random
+        import time
+        import uuid
+        from datetime import datetime, timezone
+        from pathlib import Path
+        from typing import Any
+        
+        import psycopg
+        
+        ROOT = Path(__file__).resolve().parents[1]
+        FAULT_SHIPMENT = "SHP-008"
+        LOCATIONS_BY_WAREHOUSE = {
+            "WH-US-EAST": ["East Coast Hub", "Regional Delivery Center"],
+            "WH-EU-WEST": ["Port of Rotterdam", "Regional Delivery Center"],
+            "WH-APAC-SG": ["Singapore Gateway", "Regional Delivery Center"],
+        }
+        FALLBACK_LOCATIONS = [
+            "East Coast Hub",
+            "Port of Rotterdam",
+            "Singapore Gateway",
+            "Regional Delivery Center",
+        ]
+        DEMO_DISRUPTION_ID = "DSP-DEMO-SHP-008"
+        DEMO_DISRUPTION_DESCRIPTION = "Synthetic port congestion scenario for the control-tower demo"
+        
+        # Keep these quantities mirrored in docker/postgres/init/10-atlasflow-schema.sql.
+        # They intentionally demonstrate inventory risk in all three warehouse regions.
+        INVENTORY_TARGETS = (
+            ("WH-US-EAST", "SKU-LAPTOP-A", 120, 85, 2),   # ATP 33; SHP-001 needs 40
+            ("WH-US-EAST", "SKU-KEYBOARD-A", 200, 145, 1),  # ATP 54; SHP-006 needs 60
+            ("WH-EU-WEST", "SKU-LAPTOP-A", 100, 20, 5),  # ATP 75; covers delivered SHP-004 and SHP-008
+            ("WH-EU-WEST", "SKU-DOCK-A", 160, 90, 4),   # ATP 66; SHP-002 needs 80
+            ("WH-EU-WEST", "SKU-HEADSET-A", 90, 35, 10), # ATP 45; SHP-005 needs 50
+            ("WH-APAC-SG", "SKU-MONITOR-A", 70, 42, 3),  # ATP 25; SHP-003 needs 30
+        )
+        
+        
+        def load_dotenv() -> None:
+            """Load simple KEY=VALUE settings without needing a separate dotenv package."""
+            env_file = ROOT / ".env"
+            if not env_file.exists():
+                raise FileNotFoundError(
+                    ".env is missing. Copy .env.example to .env and set the required local development values first."
+                )
+            for line in env_file.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+        
+        
+        def connect() -> psycopg.Connection:
+            load_dotenv()
+            return psycopg.connect(
+                host="localhost",
+                port=int(os.environ.get("POSTGRES_PORT", "55432")),
+                dbname="atlasflow_ops",
+                user=os.environ.get("POSTGRES_USER", "atlasflow_admin"),
+                password=os.environ["POSTGRES_PASSWORD"],
+                connect_timeout=10,
+            )
+        
+        
+        def event_id(prefix: str) -> str:
+            return f"{prefix}-{uuid.uuid4().hex[:16].upper()}"
+        
+        
+        def ensure_demo_inventory(cursor: psycopg.Cursor[Any]) -> int:
+            """Align seeded inventory values even when an existing Docker volume is reused.
+        
+            This changes source values only; it does not add or alter columns or tables.
+            No update is emitted when a row already has the target quantities.
+            """
+            updated_rows = 0
+            for warehouse_id, sku, on_hand, reserved, damaged in INVENTORY_TARGETS:
+                cursor.execute(
+                    "SELECT 1 FROM public.inventory_balances WHERE warehouse_id = %s AND product_sku = %s",
+                    (warehouse_id, sku),
+                )
+                if cursor.fetchone() is None:
+                    raise RuntimeError(
+                        f"Expected inventory seed row not found: {warehouse_id}/{sku}. "
+                        "Initialize the seven-table PostgreSQL seed data first."
+                    )
+                cursor.execute(
+                    """UPDATE public.inventory_balances
+                       SET on_hand_quantity = %s,
+                           reserved_quantity = %s,
+                           damaged_quantity = %s,
+                           updated_at = now()
+                       WHERE warehouse_id = %s AND product_sku = %s
+                         AND (on_hand_quantity IS DISTINCT FROM %s
+                           OR reserved_quantity IS DISTINCT FROM %s
+                           OR damaged_quantity IS DISTINCT FROM %s)""",
+                    (
+                        on_hand, reserved, damaged, warehouse_id, sku,
+                        on_hand, reserved, damaged,
+                    ),
+                )
+                updated_rows += cursor.rowcount
+            return updated_rows
+        
+        
+        def load_shipments(cursor: psycopg.Cursor[Any]) -> list[dict[str, str]]:
+            cursor.execute(
+                """SELECT s.shipment_id, s.status, s.origin_warehouse_id,
+                          CASE
+                            WHEN inv.warehouse_id IS NOT NULL
+                             AND (inv.on_hand_quantity - inv.reserved_quantity - inv.damaged_quantity) < o.quantity
+                            THEN TRUE ELSE FALSE
+                          END AS has_inventory_shortage
+                   FROM public.shipments AS s
+                   JOIN public.orders AS o ON o.order_id = s.order_id
+                   LEFT JOIN public.inventory_balances AS inv
+                     ON inv.warehouse_id = s.origin_warehouse_id
+                    AND inv.product_sku = o.product_sku
+                   ORDER BY s.shipment_id"""
+            )
+            rows = cursor.fetchall()
+            if not rows:
+                raise RuntimeError("No seeded shipments were found in public.shipments.")
+            return [
+                {
+                    "shipment_id": row[0],
+                    "status": row[1],
+                    "origin_warehouse_id": row[2],
+                    "has_inventory_shortage": bool(row[3]),
+                }
+                for row in rows
+            ]
+        
+        
+        def choose_event_type(
+            shipment_id: str, status: str, has_inventory_shortage: bool, rng: random.Random
+        ) -> str:
+            """Choose an event compatible with the shipment's current state.
+        
+            Delivered shipments remain delivered; delayed shipments continue to report
+            delays; ordinary shipments may progress, become delayed, or be delivered.
+            SHP-008 is kept non-terminal so the fault-bundle scenario remains reusable.
+            """
+            current = (status or "").strip().lower()
+            if current == "delivered":
+                return "delivered"
+            if current in {"delayed", "exception"}:
+                return "delay"
+            if shipment_id == FAULT_SHIPMENT:
+                return rng.choices(["in_transit", "arrived_facility", "delay"], weights=[5, 3, 2])[0]
+            # Do not generate a delivered event for a shipment that Gold currently flags
+            # for a stock shortfall; that would make a completed shipment look actionable.
+            if has_inventory_shortage:
+                if current in {"planned", "booked", "confirmed"}:
+                    return rng.choices(
+                        ["picked_up", "in_transit", "arrived_facility", "delay"],
+                        weights=[3, 3, 2, 2],
+                    )[0]
+                return rng.choices(
+                    ["in_transit", "arrived_facility", "delay"], weights=[4, 3, 2]
+                )[0]
+            if current in {"planned", "booked", "confirmed"}:
+                return rng.choices(
+                    ["picked_up", "in_transit", "arrived_facility", "delay", "delivered"],
+                    weights=[3, 3, 2, 2, 1],
+                )[0]
+            return rng.choices(
+                ["in_transit", "arrived_facility", "delay", "delivered"],
+                weights=[4, 3, 2, 1],
+            )[0]
+        
+        
+        def status_for_event(event_type: str) -> str:
+            """Translate the latest tracking event into the compatible shipment state."""
+            if event_type == "delay":
+                return "delayed"
+            if event_type == "delivered":
+                return "delivered"
+            # picked_up, in_transit and arrived_facility are all active transit states.
+            return "in_transit"
+        
+        
+        def synchronize_shipment_status(cursor: psycopg.Cursor[Any], shipment_id: str, event_type: str) -> str:
+            """Keep shipment state and the newest generated tracking event coherent."""
+            new_status = status_for_event(event_type)
+            cursor.execute(
+                """UPDATE public.shipments
+                   SET status = %s,
+                       actual_delivery_at = CASE
+                           WHEN %s = 'delivered' THEN COALESCE(actual_delivery_at, now())
+                           ELSE NULL
+                       END,
+                       source_version = source_version + 1,
+                       updated_at = now()
+                   WHERE shipment_id = %s
+                     AND (status IS DISTINCT FROM %s
+                       OR (%s = 'delivered' AND actual_delivery_at IS NULL)
+                       OR (%s <> 'delivered' AND actual_delivery_at IS NOT NULL))""",
+                (new_status, new_status, shipment_id, new_status, new_status, new_status),
+            )
+            if cursor.rowcount not in (0, 1):
+                raise RuntimeError(f"Unexpected update count while synchronizing {shipment_id}: {cursor.rowcount}")
+            return new_status
+        
+        
+        def insert_tracking(
+            cursor: psycopg.Cursor[Any],
+            shipment_id: str,
+            event_type: str,
+            location: str,
+            delay_minutes: int = 0,
+        ) -> None:
+            cursor.execute(
+                """INSERT INTO public.tracking_events
+                   (event_id, shipment_id, event_type, event_time, location, delay_minutes)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                (event_id("TRK"), shipment_id, event_type, datetime.now(timezone.utc), location, delay_minutes),
+            )
+        
+        
+        def run_baseline(cursor: psycopg.Cursor[Any], count: int, rng: random.Random) -> int:
+            """Create ordinary tracking updates spread across all existing shipments."""
+            shipments = load_shipments(cursor)
+            for index in range(count):
+                shipment = shipments[index % len(shipments)]
+                shipment_id = shipment["shipment_id"]
+                event_type = choose_event_type(
+                    shipment_id,
+                    shipment["status"],
+                    shipment["has_inventory_shortage"],
+                    rng,
+                )
+                new_status = status_for_event(event_type)
+                delay = rng.choice([15, 30, 45, 90]) if event_type == "delay" else 0
+                locations = LOCATIONS_BY_WAREHOUSE.get(
+                    shipment["origin_warehouse_id"], FALLBACK_LOCATIONS
+                )
+                location = rng.choice(locations)
+        
+                # Both writes use the same PostgreSQL transaction and the same source schema.
+                synchronize_shipment_status(cursor, shipment_id, event_type)
+                insert_tracking(cursor, shipment_id, event_type, location, delay)
+                shipment["status"] = new_status
+            return count
+        
+        
+        def run_fault_bundle(cursor: psycopg.Cursor[Any]) -> tuple[int, int]:
+            """Produce the repeatable SHP-008 delay, exception and port disruption."""
+            shipment = FAULT_SHIPMENT
+            cursor.execute(
+                """UPDATE public.shipments
+                   SET status = 'delayed', actual_delivery_at = NULL,
+                       source_version = source_version + 1, updated_at = now()
+                   WHERE shipment_id = %s""",
+                (shipment,),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError(f"Expected one row for {shipment}; found {cursor.rowcount}.")
+        
+            insert_tracking(cursor, shipment, "exception", "Port of Rotterdam", 180)
+        
+            # Deactivate duplicates created by earlier versions of the generator.
+            cursor.execute(
+                """UPDATE public.disruptions
+                   SET active = FALSE
+                   WHERE shipment_id = %s
+                     AND disruption_type = 'port_congestion'
+                     AND description = %s
+                     AND active = TRUE
+                     AND disruption_id <> %s""",
+                (shipment, DEMO_DISRUPTION_DESCRIPTION, DEMO_DISRUPTION_ID),
+            )
+            # Use a stable key so rerunning the demo does not accumulate active duplicates.
+            cursor.execute(
+                """INSERT INTO public.disruptions
+                   (disruption_id, shipment_id, disruption_type, severity, location, started_at,
+                    expected_delay_minutes, active, description)
+                   VALUES (%s, %s, 'port_congestion', 'high', 'Port of Rotterdam', now(), 180, TRUE, %s)
+                   ON CONFLICT (disruption_id) DO UPDATE SET
+                     shipment_id = EXCLUDED.shipment_id,
+                     disruption_type = EXCLUDED.disruption_type,
+                     severity = EXCLUDED.severity,
+                     location = EXCLUDED.location,
+                     started_at = EXCLUDED.started_at,
+                     expected_delay_minutes = EXCLUDED.expected_delay_minutes,
+                     active = TRUE,
+                     description = EXCLUDED.description""",
+                (DEMO_DISRUPTION_ID, shipment, DEMO_DISRUPTION_DESCRIPTION),
+            )
+            return 1, 1
+        
+        
+        def execute_once(scenario: str, count: int, rng: random.Random) -> tuple[int, int, int]:
+            """Run one committed batch and return tracking, disruption and inventory counts."""
+            with connect() as connection, connection.cursor() as cursor:
+                inventory_updates = ensure_demo_inventory(cursor)
+                if scenario == "baseline":
+                    tracking_count = run_baseline(cursor, count, rng)
+                    disruption_count = 0
+                else:
+                    tracking_count, disruption_count = run_fault_bundle(cursor)
+            return tracking_count, disruption_count, inventory_updates
+        
+        
+        def main() -> int:
+            parser = argparse.ArgumentParser(description=__doc__)
+            parser.add_argument(
+                "--scenario", choices=("baseline", "fault-bundle"), default="baseline",
+                help="baseline creates tracking updates; fault-bundle creates the SHP-008 disruption demo",
+            )
+            parser.add_argument(
+                "--count", type=int, default=12,
+                help="tracking rows per baseline run (or per continuous batch)",
+            )
+            parser.add_argument("--seed", type=int, default=7, help="repeatable random choices for event selection")
+            parser.add_argument(
+                "--continuous", action="store_true",
+                help="repeat baseline batches until Ctrl+C; disabled by default",
+            )
+            parser.add_argument(
+                "--interval-seconds", type=float, default=30.0,
+                help="pause between continuous baseline batches (minimum 1 second; default: 30)",
+            )
+            args = parser.parse_args()
+            if args.count < 1 or args.count > 500:
+                parser.error("--count must be between 1 and 500")
+            if args.interval_seconds < 1:
+                parser.error("--interval-seconds must be at least 1")
+            if args.continuous and args.scenario != "baseline":
+                parser.error("--continuous is supported only with --scenario baseline; fault-bundle is a one-shot scenario")
+        
+            rng = random.Random(args.seed)
+            batch_number = 0
+            try:
+                while True:
+                    batch_number += 1
+                    tracking_count, disruption_count, inventory_updates = execute_once(
+                        args.scenario, args.count, rng
+                    )
+                    print(f"Scenario: {args.scenario}" + (f" (batch {batch_number})" if args.continuous else ""))
+                    print(f"Inserted tracking events: {tracking_count}")
+                    print(f"Inserted disruption events: {disruption_count}")
+                    if inventory_updates:
+                        print(f"Aligned existing inventory rows for the demo: {inventory_updates}")
+                    print("All generated data was committed to PostgreSQL first.")
+                    print("Debezium captures those database changes and publishes them to Kafka.")
+                    if not args.continuous:
+                        return 0
+                    print(
+                        f"Next batch in {args.interval_seconds:g} seconds. "
+                        "Press Ctrl+C to stop continuous generation."
+                    )
+                    time.sleep(args.interval_seconds)
+            except KeyboardInterrupt:
+                print("\nContinuous baseline generation stopped cleanly.")
+                return 0
+            except (KeyError, OSError, psycopg.Error, RuntimeError) as exc:
+                print(f"ERROR: {exc}")
+                return 1
+        
+        
+        if __name__ == "__main__":
+            raise SystemExit(main())
+
+
+![image](https://github.com/user-attachments/assets/4fefd5a2-4072-4ded-aa8c-e85da1634de9)
+
+Generaremos los eventos de referencia.
+
+Powershell:
+
+          .\.venv\Scripts\python.exe .\generators\generate_logistics_data.py --scenario baseline --count 12 --seed 7
+
+![image](https://github.com/user-attachments/assets/84b452da-a098-48bb-918a-17c2bf11c53a)
+
+Esto genera 12 eventos de seguimiento en los envíos existentes.
+El generador también sincroniza el estado correspondiente del envío con el evento de seguimiento generado. Por ejemplo, no se genera un evento de seguimiento de “entregado” para un envío que aún se encuentre en una condición activa de falta de inventario.
+El generador verifica y ajusta las cantidades de inventario de demostración cuando es necesario, incluso cuando se reutiliza un volumen de Docker de PostgreSQL existente.
+
+
+* **Generar el paquete de fallos**
+
+Powershell:
+
+          .\.venv\Scripts\python.exe .\generators\generate_logistics_data.py --scenario fault-bundle
+
+
+![image](https://github.com/user-attachments/assets/0370857b-8a27-4689-884c-f1ad6e68b9a6)
+
+Este escenario genera un problema logístico deliberado para:
+
+`SHP-008`
+
+Realiza las siguientes operaciones:
+
+* Actualiza el estado del envío a «retrasado».
+
+* Inserta un evento de seguimiento de tipo «excepción».
+
+* Registra un retraso de seguimiento de 180 minutos.
+
+* Crea una interrupción activa de alta gravedad por congestión portuaria en el Puerto de Róterdam.
+
+* El generador utiliza un identificador de interrupción estable y maneja las interrupciones de demostración existentes, de modo que la ejecución repetida del paquete de fallas no acumule registros de demostración activos duplicados.
+
+
+
+Ahora, ejecutamos el archivo `wait-for-demo-events.py`
+
+Powershell:
+
+            .\.venv\Scripts\python.exe .\scripts\wait-for-demo-events.py --timeout 30
+
+![image](https://github.com/user-attachments/assets/0dbd4d05-96d6-484d-838e-2527946e2c81)
+
+Esto hace que la espera a que los eventos generados alcancen el nivel Plata.
+
+El script verifica que los registros de seguimiento, los registros de interrupciones y la actualización de envíos retrasados generados para SHP-008 estén visibles en Silver.
+
+El proceso de Gold debe seguir ejecutándose y procesar estas actualizaciones automáticamente. No se requiere ninguna actualización manual de Gold ni ninguna transformación por lotes.
+
+
+* **Opcional — Ejecutar la generación continua de la línea de base**
+
+La generación continua es opcional. Úsala cuando quieras mostrar los cambios en curso que se producen a lo largo del proceso.
+
+Ejecutar:
+
+          .\.venv\Scripts\python.exe .\generators\generate_logistics_data.py --scenario baseline --continuous --count 4 --interval-seconds 30 --seed 7
+
+Esto genera cuatro eventos de seguimiento por lote y espera 30 segundos antes de iniciar el siguiente lote.
+
+Detén el generador con:
+
+Ctrl + C
+
+El modo continuo solo está disponible para el escenario de línea base. El escenario de paquete de fallas sigue siendo una operación de un solo uso.
+Para una demostración controlada, utiliza primero los comandos de línea base y de paquete de fallas de un solo uso. Usa el modo continuo por separado cuando quieras demostrar actualizaciones recurrentes.
+
+____________________________________________________________________________________________________________________________________________________________________________________________________________________________________________
+
+## GOLD LAYER
+
+Inicia el flujo continuo de la Torre de Control Oro
+
+Asegúrate de que el trabajo CDC Plata esté EN EJECUCIÓN antes de iniciar el Oro.
+
+Ejecuta:
+
+          .\scripts\start-gold-stream.ps1
+
+
+Confirmación esperada:
+
+APROBADO: `atlasflow-gold-control-tower-stream` está EN EJECUCIÓN.
+
+
+![image](https://github.com/user-attachments/assets/bd7e3a9f-eb9f-4de8-9c76-90b8699eb664)
+
+El script:
+
+* Verifica que el trabajo de normalización de CDC de Silver esté en ejecución.
+
+* Crea la tabla Iceberg de Gold con clave.
+
+* Envía la transformación SQL de streaming de Gold.
+
+* Verifica el estado del trabajo de Flink.
+
+
+La tabla Gold es:
+
+`atlasflow.gold.shipment_control_tower`
+
+Gold lee el historial existente de CDC de Silver y continúa procesando los nuevos registros de CDC añadidos.
+
+Dentro de su consulta de streaming, Gold crea vistas temporales para identificar los registros válidos más recientes de clientes, pedidos, envíos, transportistas, inventario, seguimiento e interrupciones.
+
+Combina la información del estado actual a nivel de envío y escribe continuamente actualizaciones con clave en Iceberg utilizando el `shipment_id`.
+
+**¿Por qué Gold lee directamente el historial de CDC de Silver?**
+
+La tabla Silver es un historial de CDC de solo apéndice. La consulta de transmisión de Gold utiliza ese historial para reconstruir el estado actual a medida que llegan nuevos registros de origen. Esto evita tener que mantener otro conjunto de tablas físicas de estado actual de Silver.
+
+En este punto, los tres trabajos de Flink de ejecución prolongada deberían ser:
+
+| Flink job |	Expected state |
+|-----------|----------------|
+| `atlasflow-bronze-cdc` | RUNNING |
+| `atlasflow-silver-cdc-normalize` | RUNNING |
+|`atlasflow-gold-control-tower-stream` |	RUNNING |
+
+Puedes verificar los trabajos en la interface de usuario de flink 
+
+http://localhost:8081
+
 
 ![image]()
 
