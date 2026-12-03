@@ -15,7 +15,11 @@
 
 ![image](https://github.com/user-attachments/assets/5a8495e7-05cd-4a5c-9881-9c3005186897)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/b4a37276-a583-4b95-bf23-081617ca6705)
+
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/fc9d4dbe-e407-461a-ab40-8e700f11c957)
 
@@ -30,6 +34,8 @@ psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
 CREATE ROLE atlasflow_cdc WITH LOGIN REPLICATION PASSWORD :'cdc_password';
 CREATE DATABASE atlasflow_ops;
 SQL
+
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/d9522161-6cff-4ce0-bd95-b8b39bc7d6f8)
 
@@ -194,7 +200,11 @@ esto creara el entorno virtual
 
 ![image](https://github.com/user-attachments/assets/22a7c575-a48d-4f2a-9c4a-b5a1a3b21cf0)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/7603f916-ccfa-45b3-ae84-303c95c54017)
+
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/60356748-f97b-483f-badf-77a7208e40f4)
 
@@ -336,6 +346,8 @@ Powershell:
 
 ![image](https://github.com/user-attachments/assets/4c250e12-0b91-4787-844d-4830ac4d1510)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/d08c831f-7544-4231-b9b7-35ddde65d133)
 
 Luego aplicamos un test.
@@ -369,6 +381,8 @@ Hacemos clic en el puerto 3000:3000
 
 ![image](https://github.com/user-attachments/assets/0ce20cee-d43d-4256-a247-2cab92c40713)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/8b8c069f-b1d8-4b05-be6f-077ab01708c0)
 
 Username: atlasadmin
@@ -397,6 +411,8 @@ Ejemplo:
 
 ![image](https://github.com/user-attachments/assets/96428173-210b-4420-92b6-497967db8eaf)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/e7c071d1-3945-487b-97fa-81fee389d6c0)
 
 Mas adelante crearemos los dashboards.
@@ -405,6 +421,7 @@ Ahora, revisamos prometheus, hacemos clic en el puerto 9090:9090
 
 ![image](https://github.com/user-attachments/assets/5c2f0688-d453-4cf7-89e7-800b1cb5974a)
 
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/68cf53c2-500b-4f0b-a71f-4b0200ad3bb0)
 
@@ -517,7 +534,11 @@ Verificaremos en la interface de usuario de Kafka que aparezca el topics
 
 ![image](https://github.com/user-attachments/assets/abce1b75-1a6d-46c1-9d58-7cf1addb337a)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/7585ac7d-6be7-4fca-8701-b647562f8326)
+
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/bf3298ff-ba25-4749-a6ea-9bbd588936e6)
 
@@ -606,6 +627,8 @@ Powershell:
 Abrimos la interface de usuario de Flink para verificar que todo va bien.
 
 ![image](https://github.com/user-attachments/assets/17c012a0-0e41-4526-a09a-bf1bc0d0be15)
+
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/bfd3c99a-870a-4797-9843-4992b8de2951)
 
@@ -1213,7 +1236,9 @@ Powershell:
 ![image](https://github.com/user-attachments/assets/84b452da-a098-48bb-918a-17c2bf11c53a)
 
 Esto genera 12 eventos de seguimiento en los envíos existentes.
+
 El generador también sincroniza el estado correspondiente del envío con el evento de seguimiento generado. Por ejemplo, no se genera un evento de seguimiento de “entregado” para un envío que aún se encuentre en una condición activa de falta de inventario.
+
 El generador verifica y ajusta las cantidades de inventario de demostración cuando es necesario, incluso cuando se reutiliza un volumen de Docker de PostgreSQL existente.
 
 
@@ -1336,7 +1361,11 @@ http://localhost:8081
 
 ![image](https://github.com/user-attachments/assets/5da8c4c1-40e5-42f5-803f-1f9e00655b1a)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/01f70a15-128d-4eb4-9f78-b9b5e9801b15)
+
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/6ba9b742-a8d8-46b6-8e8e-11a7de011e9b)
 
@@ -1366,7 +1395,11 @@ El nombre de host trino es el nombre de host del servicio de Docker Compose. No 
 
 ![image](https://github.com/user-attachments/assets/f3d8695d-e4ab-4008-88e5-dd7084434206)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/09a1acee-f492-4eb2-99ea-cc9ed98bc6b4)
+
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/0d098bf0-f8d3-4af0-ace2-b0e23853a182)
 
@@ -1409,8 +1442,11 @@ Las siguientes métricas se pueden agregar a la sección «Métricas» del conju
    
 ![image](https://github.com/user-attachments/assets/eab2e95f-c385-4c8a-a9c0-14efb53c12cd)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/7f20b8b6-8fe7-44b9-831e-33b34c469e8a)
 
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/13789d19-f5e3-43d4-997e-c7c94a6290db)
 
@@ -1419,11 +1455,15 @@ Nuevamente hacemos clic en edit para agregar una nueva métrica.
 
 ![image](https://github.com/user-attachments/assets/8693b8d8-6a73-4c33-838e-8a3b4fe8953f)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/8caee7b6-ff48-48c1-9803-2b174c0373f4)
 
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/062e866d-b700-44b0-a842-0c38fa5ddc75)
 
+<br><br>
 
 ![image](https://github.com/user-attachments/assets/49082ddf-e2ae-4007-8f89-4158130b9165)
 
@@ -1433,6 +1473,7 @@ Observación: editar siempre la métrica con el mismo nombre que la etiqueta, en
 
  Y así, repetimos los mismos pasos para siguientes métricas.	
 
+________________________________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 #### CREACION DE GRAFICOS
 
@@ -1440,106 +1481,78 @@ Hacemos clic en chart y luego en +chart
 
 ![image](https://github.com/user-attachments/assets/4711ddab-040d-4936-866d-5c372a9c5cc8)
 
+<br><br>
+
 ![image](https://github.com/user-attachments/assets/b1abf301-a3d0-46dd-8598-066257a41893)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/9f76db68-fc2a-4b6c-a7ea-80ab6f051b21)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/2c74790f-7ab2-478c-9f05-15547afc3f40)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/06002409-5a47-46cf-933d-8b839df9b467)
 
-![image]()
+Ya en customize personalizas el grafico.
 
-![image]()
+![image](https://github.com/user-attachments/assets/7df3267a-7fa7-4867-921d-ad75a9ca300c)
 
-![image]()
 
-![image]()
+Luego de terminal la personalización, hacemos clic en Update chart y luego en Save para agregar el titulo o encabezado del gráfico.
 
-![image]()
+Y repetimos el mismo proceso para los siguientes gráficos.
 
-![image]()
+![image](https://github.com/user-attachments/assets/8656d463-aff3-40d2-86e3-f943672d00f2)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/435dc4e4-a152-4b56-9634-5992ad6fe1b1)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/48566748-584e-4d98-81fb-96caba4bc4ac)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/318cf62c-18b6-4796-b610-95a82cea81b9)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/0e8bddb0-e7cd-41ba-bbbc-ba8b6945294c)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/6ef57928-c530-4ccc-8cb2-599369bb8dbc)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/af57bc01-01b1-4853-9b20-8f16222a24de)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/4e059a0d-9153-4ff5-9ab1-10cb9c4ca450)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/3666d2ab-4c2c-4314-acfd-25e9206992c7)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/6ca61788-5256-4bd3-9967-78de1374889f)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/6b443fc8-859c-4bdc-9c6e-b1f22a8c0761)
 
-![image]()
+<br><br>
 
-![image]()
+![image](https://github.com/user-attachments/assets/3cc4b2fc-b9cb-4651-81ce-41699b22c449)
 
-![image]()
+Finalmente, damos clic en Dashboard y luego en + Dashboard
 
-![image]()
+![image](https://github.com/user-attachments/assets/42e195fc-4207-4f6c-bf76-57ac9f54e7dd)
 
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
-
-![image]()
