@@ -436,56 +436,67 @@ ________________________________________________________________________________
 
 ⚠️ **Idempotencia clave:** el disruption_id es estable (DSP-DEMO-SHP-008) y se usa ON CONFLICT DO UPDATE, así el escenario puede ejecutarse N veces sin acumular disrupciones duplicadas. SHP-008 además nunca pasa a delivered en el generador baseline, para que el fault bundle siga siendo reutilizable.
 
-___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+______________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 ### 📂 Estructura del repositorio
 
 atlasflow-logistics-pipeline/
-├── compose.yaml                          # Orquestación Docker de los 13 servicios
-├── .env.example                          # Plantilla de variables de entorno
+├── compose.yaml                                        # Orquestación Docker de los 13 servicios
+├── .env.example                                        # Plantilla de variables de entorno
 ├── docker/
 │   └── postgres/
 │       └── init/
-│           ├── 00-atlasflow-bootstrap.sh # Rol CDC + base atlasflow_ops
-│           └── 10-atlasflow-schema.sql   # DDL + seed data + grants
+│           ├── 00-atlasflow-bootstrap.sh               # Rol CDC + base atlasflow_ops
+│           └── 10-atlasflow-schema.sql                 # DDL + seed data + grants
 ├── connectors/
-│   └── postgres-cdc-connector.json       # Configuración Debezium (RegexRouter)
+│   └── postgres-cdc-connector.json                     # Configuración Debezium (RegexRouter)
 ├── infra/
 │   ├── flink/
-│   │   └── Dockerfile                    # Imagen Flink + Iceberg + Kafka connectors
+│   │   └── Dockerfile                                  # Imagen Flink + Iceberg + Kafka connectors
 │   ├── trino/
 │   │   └── catalog/
-│   │       └── atlasflow.properties      # Catálogo Iceberg en Trino
+│   │       └── atlasflow.properties                    # Catálogo Iceberg en Trino
 │   ├── superset/
-│   │   └── Dockerfile                    # Superset 6.1 con config AtlasFlow
+│   │   └── Dockerfile                                  # Superset 6.1 con config AtlasFlow
 │   └── observability/
 │       ├── prometheus/prometheus.yml
 │       ├── blackbox/blackbox.yml
 │       └── grafana/provisioning/
 ├── sql/
-│   ├── bronce/                           # Plantillas SQL Flink (Bronze)
-│   ├── silver/                           # Plantillas SQL Flink (Silver)
-│   ├── gold/                             # Plantilla SQL Flink (Gold stream)
-│   └── atlasflow_queries.sql             # Consultas de validación en Trino
+│   ├── bronce/                                         # Plantillas SQL Flink (Bronze)
+│   │   ├── bootstrap_bronze_tables.sql.template
+│   │   └── 01_cdc_to_bronze.sql.template
+│   ├── silver/                                         # Plantillas SQL Flink (Silver)
+│   │   ├── bootstrap_silver_tables.sql.template
+│   │   └── 01_cdc_to_silver.sql.template
+│   ├── gold/                                           # Plantilla SQL Flink (Gold stream)
+│   │   ├── bootstrap_gold_tables.sql.template
+│   │   └── stream_shipment_control_tower.sql.template
+│   └── atlasflow_queries.sql                           # Consultas de validación en Trino
 ├── runtime/
-│   ├── bronze/                           # Jobs Flink compilados (Bronze)
-│   ├── silver/                           # Jobs Flink compilados (Silver)
-│   └── gold/                             # Jobs Flink compilados (Gold)
+│   ├── bronze/                                         # Jobs Flink compilados (Bronze)
+│   ├── silver/                                         # Jobs Flink compilados (Silver)
+│   └── gold/                                           # Jobs Flink compilados (Gold)
 ├── generators/
-│   └── generate_logistics_data.py        # Generador de eventos logísticos
+│   └── generate_logistics_data.py                      # Generador de eventos logísticos
 ├── scripts/
-│   ├── prepare-local-env.ps1             # Preparación del entorno local
-│   ├── create-connect-topics.ps1         # Creación de tópicos Kafka
-│   ├── setup-cdc-publications.ps1        # Publicación PostgreSQL para Debezium
-│   ├── register-debezium-connectors.ps1  # Registro del connector CDC
-│   ├── submit-streaming-stage.ps1        # Submit de jobs Flink por etapa
-│   ├── start-gold-stream.ps1             # Arranque del Gold stream
-│   ├── smoke-test-atlasflow.py           # Test end-to-end de salud
-│   ├── wait-for-cdc-snapshot.py          # Espera al snapshot inicial Debezium
-│   └── wait-for-demo-events.py           # Espera a eventos del fault bundle
-└── README.md                             # Este documento
+│   ├── prepare-local-env.ps1                           # Preparación del entorno local
+│   ├── create-connect-topics.ps1                       # Creación de tópicos Kafka
+│   ├── setup-cdc-publications.ps1                      # Publicación PostgreSQL para Debezium
+│   ├── register-debezium-connectors.ps1                # Registro del connector CDC
+│   ├── submit-streaming-stage.ps1                      # Submit de jobs Flink por etapa
+│   ├── start-gold-stream.ps1                           # Arranque del Gold stream
+│   ├── smoke-test-atlasflow.py                         # Test end-to-end de salud
+│   ├── wait-for-cdc-snapshot.py                        # Espera al snapshot inicial Debezium
+│   └── wait-for-demo-events.py                         # Espera a eventos del fault bundle
+├── Runbook.md                                          # Ejecución y Evidencias del proyecto paso a paso
+├── .gitignore
+├── requirements.txt
+└── README.md                                           # Este documento
 
-___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+![image](https://github.com/user-attachments/assets/84dc7a9d-7d84-436c-8944-79728ed90c7a)
+![image](https://github.com/user-attachments/assets/e1634d5f-7910-43dd-b136-3e73b995d9ca)
+______________________________________________________________________________________________________________________________________________________________________________________________________________________
 #### ✅ Requisitos previos
 
 | Componente | Versión mínima | Notas |
