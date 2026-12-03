@@ -696,8 +696,8 @@ ________________________________________________________________________________
 
 | Servicio | URL | Credenciales |
 |----------|-----|--------------|
-| PostgreSQL | localhost:55432 | Sin autenticación |
-| Apache Kafka | localhost:9092 | Sin autenticación |
+| PostgreSQL | http://localhost:55432 | Sin autenticación |
+| Apache Kafka | http://localhost:9092 | Sin autenticación |
 | API de conexión de Kafka | http://localhost:8083/connectors | Sin autenticación |
 | Kafka UI | http://localhost:8090 | Sin autenticación |
 | API de almacenamiento de objetos RustFS |	http://localhost:9000 | Sin autenticación |
