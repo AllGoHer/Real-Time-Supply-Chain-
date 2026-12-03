@@ -1133,8 +1133,9 @@ Agradezco al autor original por compartir un caso de uso tan completo y realista
 
 ## 📧 Contacto
 
-Allan Gonzales - allgoher007@gmail.com 
-Repositorio: https://github.com/AllGoHer/Real-Time-Supply-Chain
+* Allan Gonzales - allgoher007@gmail.com 
+
+* Repositorio: https://github.com/AllGoHer/Real-Time-Supply-Chain
 
 
 ⭐ **Si este proyecto te fue útil, considera darle una estrella en GitHub!
