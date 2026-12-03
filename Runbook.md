@@ -1,4 +1,4 @@
-<img width="2418" height="1255" alt="image" src="https://github.com/user-attachments/assets/c12c0bfb-39fd-48ac-a2b8-6de4fd5f604e" />![image](https://github.com/user-attachments/assets/315d6c12-62ba-43bf-8806-8a2d676dc154)
+![image](https://github.com/user-attachments/assets/315d6c12-62ba-43bf-8806-8a2d676dc154)
 
 1.	Creamos una carpeta, la cual llamaremos Atlas_Flow_Logistics
 2.	Descarga del repositorio https://github.com/AllGoHer/Real-Time-Supply-Chain los siguientes archivos.
@@ -1276,7 +1276,7 @@ Ctrl + C
 El modo continuo solo está disponible para el escenario de línea base. El escenario de paquete de fallas sigue siendo una operación de un solo uso.
 Para una demostración controlada, utiliza primero los comandos de línea base y de paquete de fallas de un solo uso. Usa el modo continuo por separado cuando quieras demostrar actualizaciones recurrentes.
 
-____________________________________________________________________________________________________________________________________________________________________________________________________________________________________________
+______________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 ## GOLD LAYER
 
@@ -1334,47 +1334,113 @@ Puedes verificar los trabajos en la interface de usuario de flink
 http://localhost:8081
 
 
-![image]()
+![image](https://github.com/user-attachments/assets/5da8c4c1-40e5-42f5-803f-1f9e00655b1a)
 
-![image]()
+![image](https://github.com/user-attachments/assets/01f70a15-128d-4eb4-9f78-b9b5e9801b15)
 
-![image]()
+![image](https://github.com/user-attachments/assets/6ba9b742-a8d8-46b6-8e8e-11a7de011e9b)
 
-![image]()
+* **Conecta Superset a Trino**
 
-![image]()
+Abre:
 
-![image]()
+* http://localhost:8088
 
-![image]()
+* Inicia sesión con:
 
-![image]()
+* Nombre de usuario: SUPERSET_ADMIN_USERNAME del archivo .env
 
-![image]()
+* Contraseña: SUPERSET_ADMIN_PASSWORD del archivo .env
 
-![image]()
+Crea una conexión a la base de datos:
 
-![image]()
+* Ve a Settings → Database Connections 
 
-![image]()
+* Selecciona Trino.
 
-![image]()
+Utiliza la siguiente URI de SQLAlchemy:
 
-![image]()
+trino://atlasflow@trino:8080/atlasflow/gold
 
-![image]()
+El nombre de host trino es el nombre de host del servicio de Docker Compose. No lo reemplaces por localhost dentro de la conexión de Superset.
 
-![image]()
+![image](https://github.com/user-attachments/assets/f3d8695d-e4ab-4008-88e5-dd7084434206)
 
-![image]()
+![image](https://github.com/user-attachments/assets/09a1acee-f492-4eb2-99ea-cc9ed98bc6b4)
 
-![image]()
+![image](https://github.com/user-attachments/assets/0d098bf0-f8d3-4af0-ace2-b0e23853a182)
 
-![image]()
+Luego, haces clic en Test connection y, connet (esquina inferior derecha)
 
-![image]()
+![image](https://github.com/user-attachments/assets/a865ee9c-6f53-4050-8726-e216778ff821)
 
-![image]()
+1.	Hacemos clic en dataset.
+
+2.	Clic en el botón +Database.
+
+![image](https://github.com/user-attachments/assets/5fea3536-92fb-44dc-b90e-1951a14b765f)
+
+3.	Hacemos clic en create and explore dataset (esquina inferior derecha).
+   
+![image](https://github.com/user-attachments/assets/493fd1d5-18a6-4445-837d-625d36b982b1)
+
+4.	Hacemos clic en datasets
+
+5.	Hacemos clic en editar.
+
+![image](https://github.com/user-attachments/assets/5dfadd6e-ad75-47a6-b7b8-4b7e83c99ede)
+
+* **Crear métricas del tablero**
+
+Las siguientes métricas se pueden agregar a la sección «Métricas» del conjunto de datos.
+
+| Metric | SQL expression |
+|--------|----------------|
+| total_shipments |	COUNT(DISTINCT shipment_id) |
+| high_risk_shipments |	SUM(CASE WHEN risk_level = 'HIGH' THEN 1 ELSE 0 END) |
+| inventory_shortage_shipments |	SUM(CASE WHEN inventory_shortage_flag = TRUE THEN 1 ELSE 0 END) |
+| active_disruption_links | SUM(COALESCE(active_disruption_count, 0)) |
+
+`active_disruption_links` representa la suma de los recuentos de interrupciones asociados a las filas de envíos, no necesariamente el número de incidentes de interrupción únicos a nivel global.
+
+![image](https://github.com/user-attachments/assets/e29db0f5-2246-4b05-8d9a-5ae27798dfe2)
+
+6.	Hacemos clic en + Add item
+   
+![image](https://github.com/user-attachments/assets/eab2e95f-c385-4c8a-a9c0-14efb53c12cd)
+
+![image](https://github.com/user-attachments/assets/7f20b8b6-8fe7-44b9-831e-33b34c469e8a)
+
+
+![image](https://github.com/user-attachments/assets/13789d19-f5e3-43d4-997e-c7c94a6290db)
+
+
+Nuevamente hacemos clic en edit para agregar una nueva métrica.
+
+![image](https://github.com/user-attachments/assets/8693b8d8-6a73-4c33-838e-8a3b4fe8953f)
+
+![image](https://github.com/user-attachments/assets/8caee7b6-ff48-48c1-9803-2b174c0373f4)
+
+
+![image](https://github.com/user-attachments/assets/062e866d-b700-44b0-a842-0c38fa5ddc75)
+
+
+![image](https://github.com/user-attachments/assets/49082ddf-e2ae-4007-8f89-4158130b9165)
+
+Observación: editar siempre la métrica con el mismo nombre que la etiqueta, en este caso.
+
+![image](https://github.com/user-attachments/assets/f56b56e8-a089-4437-bd65-c34b4f0595f5)
+
+ Y así, repetimos los mismos pasos para siguientes métricas.	
+
+
+#### CREACION DE GRAFICOS
+
+Hacemos clic en chart y luego en +chart
+
+![image](https://github.com/user-attachments/assets/4711ddab-040d-4936-866d-5c372a9c5cc8)
+
+![image](https://github.com/user-attachments/assets/b1abf301-a3d0-46dd-8598-066257a41893)
 
 ![image]()
 
